@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MemBaMemo</title>
+<meta name="description" content="いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。">
+<meta name="theme-color" content="#faf9f6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MemBaMemo">
+<meta property="og:description" content="いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。">
+<meta property="og:image" content="./ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MemBaMemo">
+<meta name="twitter:description" content="いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。">
+<meta name="twitter:image" content="./ogp.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#faf9f6;--surf:#fff;--tx:#222;--sub:#666;--line:#d9d6ce;--ac:#0b5cad;--acfg:#fff;--acbg:#e6f0fa;--warn:#9a4300;--sh:rgba(0,0,0,.25)}
+[data-theme=dark]{--bg:#15171a;--surf:#1d2024;--tx:#ececec;--sub:#a9aeb4;--line:#383d43;--ac:#86bfff;--acfg:#0a1c30;--acbg:#233648;--warn:#ffb877;--sh:rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;letter-spacing:.02em}
+body.noscroll{overflow:hidden}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px 8px}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 0 12px;border-bottom:1px solid var(--line)}
+h1{font-size:1.3rem;margin:0;font-weight:600;letter-spacing:.08em;line-height:1.4}
+.hd p{margin:0;font-size:.78rem;color:var(--sub)}
+.hb{display:flex;flex-wrap:wrap;gap:6px}
+h2{font-size:1.1rem;margin:0 0 8px;font-weight:600}
+h3{font-size:.92rem;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line);font-weight:600}
+.sub{color:var(--sub);font-size:.82rem;margin:0 0 8px}
+.btn,.link{font:inherit;min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--surf);color:var(--tx);border-radius:8px;cursor:pointer}
+.btn.sm{padding:0 10px}
+.btn.primary{background:var(--ac);color:var(--acfg);border-color:var(--ac);font-weight:600}
+.btn.danger{color:var(--warn);border-color:var(--warn);border-style:dashed}
+.btn[aria-pressed=true]{background:var(--acbg);border-color:var(--ac);border-width:2px}
+.btn:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.link{border:0;background:none;color:var(--sub);text-decoration:underline;font-size:.82rem}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bar,.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+select,input[type=text],input[type=search],input[type=password],input:not([type]),textarea{font:inherit;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf);color:var(--tx);width:100%}
+textarea{resize:vertical;line-height:1.7}
+.bar select{flex:1 1 200px;width:auto;font-weight:600}
+.tools input{flex:1 1 200px;width:auto}
+.tw{margin-top:12px;overflow:auto;max-height:calc(100dvh - 280px);min-height:220px;border:1px solid var(--line);border-radius:10px;background:var(--surf);-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;min-width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.7;font-weight:400}
+thead th{position:sticky;top:0;z-index:3;background:var(--surf);font-size:.78rem;color:var(--sub);white-space:nowrap}
+.stk{position:sticky;left:0;z-index:2;background:var(--surf);width:130px;min-width:130px;max-width:130px;border-right:1px solid var(--line);box-shadow:3px 0 5px -3px var(--sh)}
+thead .stk{z-index:4}
+td{min-width:130px;max-width:260px;white-space:pre-wrap;word-break:break-word}
+tbody tr{cursor:pointer}
+tbody tr:hover td,tbody tr:hover .stk{background:var(--acbg)}
+.nm{display:block;font-weight:600;word-break:break-word}
+.mk{display:block;font-size:.78rem;color:var(--sub);line-height:1.5;word-break:break-word}
+.cnt{font-size:.8rem;color:var(--sub);margin:6px 2px}
+.empty{padding:36px 16px;text-align:center}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden],.lock[hidden],.inst[hidden],#app[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--tx);width:100%;max-width:560px;max-height:92dvh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
+@media(min-width:640px){.ov{align-items:center}.sheet{border-radius:16px}}
+.f{display:block;margin-top:12px}
+.lb{display:block;font-size:.82rem;color:var(--sub);margin-bottom:2px}
+.row{display:flex;gap:8px;align-items:flex-start}
+.row input,.row textarea{flex:1;width:auto}
+.mic{flex:0 0 auto;min-width:96px;line-height:1.3;padding:6px 10px}
+.mic.rec{background:var(--acbg);border:2px solid var(--ac);font-weight:600;animation:pl 1.2s infinite}
+@keyframes pl{50%{opacity:.6}}
+.emo{display:flex;flex-wrap:wrap;gap:6px}
+.eb{font-size:1.3rem;min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--surf);border-radius:8px;cursor:pointer;position:relative}
+.eb[aria-pressed=true]{border:3px solid var(--ac);background:var(--acbg)}
+.eb[aria-pressed=true]::after{content:"✓";position:absolute;right:1px;top:-4px;font-size:.75rem;font-weight:700;color:var(--ac)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px}
+.stack{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cols{list-style:none;margin:8px 0;padding:0}
+.cols li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cols .cl{flex:1 1 120px;width:auto}
+.sw{display:flex;align-items:center;gap:6px;min-height:44px;min-width:88px;font-size:.82rem}
+.sw input{width:22px;height:22px}
+.mv{display:flex;gap:4px}
+.rad,.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;min-height:44px}
+.rad input,.chk input{width:22px;height:22px;margin-top:4px}
+.rad small{display:block;color:var(--sub)}
+fieldset{border:0;padding:0;margin:12px 0 0}
+legend{font-size:.82rem;color:var(--sub)}
+.hp p,.hp li{font-size:.92rem;margin:2px 0}
+.hp ul{padding-left:1.2em;margin:4px 0}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.lbox{width:100%;max-width:320px;text-align:center}
+.lbox input{text-align:center;letter-spacing:.4em;font-size:1.2rem;margin:8px 0}
+#lmsg{min-height:1.6em;color:var(--warn);font-size:.85rem;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:70;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.88rem;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.inst{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;max-width:520px;margin:0 auto;background:var(--surf);border:1px solid var(--ac);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px var(--sh);transform:translateY(130%);transition:transform .45s ease}
+.inst.on{transform:none}
+.inst p{margin:0 0 8px;font-size:.9rem}
+.inst .row{justify-content:flex-end}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="wrap">
+  <header class="hd">
+    <div><h1>MemBaMemo</h1><p>いつものあの人を、シーンで記憶するアプリ</p></div>
+    <div class="hb">
+      <button class="btn" id="btnHelp" type="button">？ 使い方・ヘルプ</button>
+      <button class="btn" id="btnTheme" type="button" aria-label="ライト／ダークを切り替え">☾ ダーク</button>
+      <button class="btn" id="btnSet" type="button">⚙ 設定</button>
+    </div>
+  </header>
+  <section class="bar" aria-label="コミュニティの切り替え">
+    <select id="selComm" aria-label="コミュニティを選ぶ"></select>
+    <button class="btn" id="btnStar" type="button" aria-pressed="false">☆ お気に入り</button>
+    <button class="btn" id="btnNew" type="button">＋ 新規コミュニティ</button>
+    <button class="btn" id="btnCset" type="button">コミュニティ設定</button>
+  </section>
+  <section class="tools">
+    <input type="search" id="q" placeholder="呼び名・目印・メモを検索" aria-label="キーワード検索" autocomplete="off">
+    <button class="btn primary" id="btnAdd" type="button">＋ 人を追加</button>
+  </section>
+  <main>
+    <div class="tw" id="tw"></div>
+    <p class="cnt" id="cnt"></p>
+  </main>
+</div>
+</div>
+
+<div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="lock" class="lock" hidden>
+  <div class="lbox">
+    <h2>MemBaMemo</h2>
+    <p class="sub">パスコードを入力してください</p>
+    <input id="lpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="パスコード">
+    <p id="lmsg" role="alert"></p>
+    <button class="btn primary" id="lgo" type="button" style="width:100%">ひらく</button>
+    <button class="link" id="lreset" type="button">パスコードを忘れた場合</button>
+  </div>
+</div>
+<div class="inst" id="inst" hidden role="dialog" aria-label="ホーム画面に追加">
+  <p id="instTx">ホーム画面に追加してアプリとして使う</p>
+  <div class="row"><button class="btn primary" id="instGo" type="button">追加する</button><button class="btn" id="instNo" type="button">閉じる</button></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+var EMOJIS=['☕','🎹','🧢','🎧','👓','🎒','👕','🧣','⌚','💇','🌸','🐶','📚','⚽','🎤','🍙'];
+var PRESETS={
+ lesson:{n:'習い事',d:'誕生日・曜日/クラス・連絡手段・メモ',c:[['誕生日','text'],['曜日/クラス','text'],['連絡手段','text'],['メモ','memo']]},
+ work:{n:'職場',d:'部署/役割・誕生日・得意分野/担当・メモ',c:[['部署/役割','text'],['誕生日','text'],['得意分野/担当','text'],['メモ','memo']]},
+ school:{n:'学校・地域',d:'班/関係性・誕生日・連絡手段・メモ',c:[['班/関係性','text'],['誕生日','text'],['連絡手段','text'],['メモ','memo']]},
+ free:{n:'フリー',d:'呼び名・目印・メモだけのシンプル構成',c:[['メモ','memo']]}
+};
+var NOVOICE='この端末/環境では音声入力を利用できません';
+var db=null,idb=null,curId='',query='',ctx={},cb={},rec=null,unlocked=false,dp=null,booted=false,memCopy=null;
+function $(id){return document.getElementById(id);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(m){try{var t=$('toast');if(!t)return;t.textContent=m;t.className='show';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='';},2800);}catch(e){}}
+function fail(e){try{console.error(e);}catch(x){}toast('エラーが発生しました。もう一度お試しください');}
+function run(fn){try{var r=fn();if(r&&r.catch)r.catch(fail);}catch(e){fail(e);}}
+function on(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,function(e){run(function(){return fn(e);});});}
+
+/* ---------- データ ---------- */
+function blank(){return {communities:[],members:[],settings:{theme:'',last:'',pass:null,instDismissed:false}};}
+function cleanData(d){
+  var cs=[],ms=[];
+  (Array.isArray(d.communities)?d.communities:[]).forEach(function(c){
+    if(!c||typeof c!=='object')return;
+    var cols=(Array.isArray(c.columns)?c.columns:[]).filter(function(x){return x&&typeof x==='object';}).map(function(x){
+      return {id:String(x.id||uid()),label:String(x.label||'項目').slice(0,30),kind:x.kind==='memo'?'memo':'text',visible:x.visible!==false,custom:x.custom===true};});
+    cs.push({id:String(c.id||uid()),name:String(c.name||'名称未設定').slice(0,40),isFavorite:c.isFavorite===true,columns:cols});
+  });
+  (Array.isArray(d.members)?d.members:[]).forEach(function(m){
+    if(!m||typeof m!=='object')return;
+    var f={};
+    if(m.fields&&typeof m.fields==='object'){Object.keys(m.fields).forEach(function(k){f[k]=String(m.fields[k]==null?'':m.fields[k]);});}
+    ms.push({id:String(m.id||uid()),communityId:String(m.communityId||''),name:String(m.name||'').slice(0,40),emoji:String(m.emoji||'').slice(0,8),markText:String(m.markText||'').slice(0,80),fields:f,memo:String(m.memo||''),createdAt:Number(m.createdAt)||Date.now()});
+  });
+  ms=ms.filter(function(m){return cs.some(function(c){return c.id===m.communityId;});});
+  return {communities:cs,members:ms};
+}
+function normalize(d){
+  var b=blank();
+  try{
+    if(d&&typeof d==='object'){
+      var c=cleanData(d);b.communities=c.communities;b.members=c.members;
+      var s=d.settings||{};
+      b.settings.theme=(s.theme==='dark'||s.theme==='light')?s.theme:'';
+      b.settings.last=String(s.last||'');
+      b.settings.pass=(s.pass&&s.pass.hash&&s.pass.salt)?{salt:String(s.pass.salt),hash:String(s.pass.hash)}:null;
+      b.settings.instDismissed=s.instDismissed===true;
+    }
+  }catch(e){}
+  return b;
+}
+function openIDB(){return new Promise(function(res,rej){
+  try{if(!window.indexedDB){rej(new Error('noidb'));return;}
+    var r=indexedDB.open('membamemo',1);
+    r.onupgradeneeded=function(){try{r.result.createObjectStore('kv');}catch(e){}};
+    r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};r.onblocked=function(){rej(new Error('blocked'));};
+  }catch(e){rej(e);}
+});}
+function idbGet(){return new Promise(function(res,rej){
+  try{var g=idb.transaction('kv','readonly').objectStore('kv').get('db');g.onsuccess=function(){res(g.result);};g.onerror=function(){rej(g.error);};}catch(e){rej(e);}
+});}
+function save(){
+  try{memCopy=JSON.parse(JSON.stringify(db));}catch(e){}
+  if(!idb)return;
+  try{
+    var tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put(db,'db');
+    tx.onerror=function(){idb=null;toast('端末内への保存に失敗しました。このタブの間だけ保持されます');};
+  }catch(e){idb=null;toast('端末内への保存に失敗しました。このタブの間だけ保持されます');}
+}
+function mkCols(key){return PRESETS[key].c.map(function(a){return {id:uid(),label:a[0],kind:a[1],visible:true,custom:false};});}
+function sortedComms(){return db.communities.slice().sort(function(a,b){return (b.isFavorite===true)-(a.isFavorite===true);});}
+function cur(){
+  var c=db.communities.filter(function(x){return x.id===curId;})[0];
+  if(!c){var l=sortedComms();c=l[0]||null;curId=c?c.id:'';}
+  return c;
+}
+function findMember(id){return db.members.filter(function(m){return m.id===id;})[0];}
+
+/* ---------- テーマ ---------- */
+function applyTheme(){
+  var t=db.settings.theme;
+  if(!t){try{t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}catch(e){t='light';}}
+  document.documentElement.setAttribute('data-theme',t);
+  var b=$('btnTheme');if(b)b.textContent=t==='dark'?'☀ ライト':'☾ ダーク';
+  try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#15171a':'#faf9f6');}catch(e){}
+  ctx.theme=t;
+}
+function setTheme(t){db.settings.theme=t;save();applyTheme();}
+
+/* ---------- 描画 ---------- */
+function renderAll(){renderBar();renderTable();}
+function renderBar(){
+  var list=sortedComms(),sel=$('selComm'),c=cur();
+  if(sel){
+    sel.innerHTML=list.length?list.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===curId?' selected':'')+'>'+(x.isFavorite?'★ ':'')+esc(x.name)+'</option>';}).join(''):'<option>コミュニティがありません</option>';
+    sel.disabled=!list.length;
+  }
+  var st=$('btnStar');
+  if(st){st.disabled=!c;st.textContent=(c&&c.isFavorite)?'★ お気に入り':'☆ お気に入り';st.setAttribute('aria-pressed',String(!!(c&&c.isFavorite)));}
+  ['btnCset','btnAdd','q'].forEach(function(id){var e=$(id);if(e)e.disabled=!c;});
+}
+function renderTable(){
+  var tw=$('tw'),cnt=$('cnt'),c=cur();
+  if(!tw)return;
+  if(!c){tw.innerHTML='<div class="empty"><p>まだコミュニティがありません。</p><p class="sub">習い事・職場・学校など、「場」ごとに人をまとめられます。</p><button class="btn primary" type="button" data-new="1">＋ 最初のコミュニティを作る</button></div>';if(cnt)cnt.textContent='';return;}
+  var cols=c.columns.filter(function(x){return x.visible;});
+  var ms=db.members.filter(function(m){return m.communityId===c.id;});
+  var toks=query.toLowerCase().split(/\s+/).filter(Boolean);
+  if(toks.length){ms=ms.filter(function(m){
+    var h=[m.name,m.emoji,m.markText,m.memo].concat(Object.keys(m.fields).map(function(k){return m.fields[k];})).join(' ').toLowerCase();
+    return toks.every(function(t){return h.indexOf(t)>-1;});});}
+  ms.sort(function(a,b){return a.name.localeCompare(b.name,'ja');});
+  if(cnt)cnt.textContent=ms.length+'人'+(toks.length?'（検索結果）':'');
+  if(!ms.length){tw.innerHTML='<div class="empty"><p>'+(toks.length?'見つかりませんでした。':'まだ誰も登録されていません。')+'</p>'+(toks.length?'':'<p class="sub">「＋ 人を追加」から登録できます。</p>')+'</div>';return;}
+  var h='<table><thead><tr><th class="stk" scope="col">呼び名</th>'+cols.map(function(x){return '<th scope="col">'+esc(x.label)+'</th>';}).join('')+'</tr></thead><tbody>';
+  ms.forEach(function(m){
+    var mk=(m.emoji||m.markText)?'<span class="mk">'+(m.emoji?'<span aria-hidden="true">'+esc(m.emoji)+'</span> ':'')+esc(m.markText)+'</span>':'';
+    h+='<tr tabindex="0" data-id="'+esc(m.id)+'" aria-label="'+esc(m.name)+'を編集"><th class="stk" scope="row"><span class="nm">'+esc(m.name)+'</span>'+mk+'</th>';
+    cols.forEach(function(x){h+='<td>'+esc(x.kind==='memo'?m.memo:(m.fields[x.id]||''))+'</td>';});
+    h+='</tr>';
+  });
+  tw.innerHTML=h+'</tbody></table>';
+}
+
+/* ---------- モーダル基盤 ---------- */
+function openModal(html){
+  var s=$('sheet'),o=$('ov');if(!s||!o)return;
+  s.innerHTML=html;o.hidden=false;document.body.classList.add('noscroll');s.scrollTop=0;
+  try{var f=s.querySelector('input:not([type=checkbox]):not([type=radio]),button');if(f)f.focus({preventScroll:true});}catch(e){}
+}
+function closeModal(){
+  stopRec();var s=$('sheet'),o=$('ov');
+  if(o)o.hidden=true;if(s)s.innerHTML='';document.body.classList.remove('noscroll');
+}
+function confirmBox(msg,ok,okFn,backFn){
+  cb={ok:okFn,back:backFn};
+  openModal('<h2>確認</h2><p>'+esc(msg)+'</p><div class="acts"><button class="btn" type="button" data-act="cbBack">やめる</button><button class="btn danger" type="button" data-act="cbOk">⚠ '+esc(ok)+'</button></div>');
+}
+
+/* ---------- 音声入力（手動起動のみ） ---------- */
+function setMic(btn,onv){
+  if(!btn)return;
+  btn.textContent=onv?'■ 停止\n聞き取り中…':'🎤 音声';
+  btn.style.whiteSpace='pre-line';
+  btn.classList.toggle('rec',onv);btn.setAttribute('aria-pressed',String(onv));
+}
+function stopRec(){
+  if(!rec)return;var r=rec;rec=null;
+  try{r.r.stop();}catch(e){}
+  setMic(r.btn,false);
+}
+function toggleMic(btn){
+  var inp=$(btn.getAttribute('data-mic'));if(!inp)return;
+  if(rec){var same=rec.btn===btn;stopRec();if(same)return;}
+  try{
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){toast(NOVOICE);return;}
+    var r=new SR();r.lang='ja-JP';r.interimResults=false;r.continuous=false;
+    r.onresult=function(e){try{var t='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)t+=e.results[i][0].transcript;}if(t)inp.value+=t;}catch(x){}};
+    r.onerror=function(e){var er=e&&e.error;if(er==='no-speech')toast('聞き取れませんでした');else if(er!=='aborted')toast(NOVOICE);};
+    r.onend=function(){setMic(btn,false);if(rec&&rec.r===r)rec=null;};
+    rec={r:r,btn:btn};setMic(btn,true);r.start();
+  }catch(e){rec=null;setMic(btn,false);toast(NOVOICE);}
+}
+
+/* ---------- 人物の編集 ---------- */
+function openMember(id){
+  var c=cur();if(!c)return;
+  var m=id?findMember(id):null;if(id&&!m)return;
+  ctx={t:'member',id:id||null,emoji:m?m.emoji:''};
+  var v=m||{name:'',markText:'',fields:{},memo:''};
+  var h='<h2>'+(m?'人の情報を編集':'人を追加')+'</h2><p class="sub">'+esc(c.name)+'</p>';
+  h+='<label class="f"><span class="lb">呼び名</span><input id="fName" maxlength="40" autocomplete="off" placeholder="例：たなかさん、りょーちん" value="'+esc(v.name)+'"></label>';
+  h+='<div class="f"><span class="lb">目印（絵文字）</span><div class="emo">'+EMOJIS.map(function(e){return '<button type="button" class="eb" data-act="emo" data-v="'+e+'" aria-pressed="'+(ctx.emoji===e)+'" aria-label="目印 '+e+'">'+e+'</button>';}).join('')+'</div></div>';
+  h+='<div class="f"><label class="lb" for="fMark">目印メモ（短文）</label><div class="row"><input id="fMark" maxlength="80" autocomplete="off" placeholder="例：緑のリュック、前方の席" value="'+esc(v.markText)+'"><button type="button" class="btn mic" data-act="mic" data-mic="fMark" aria-pressed="false">🎤 音声</button></div></div>';
+  c.columns.forEach(function(x){if(x.visible&&x.kind!=='memo')h+='<label class="f"><span class="lb">'+esc(x.label)+'</span><input data-col="'+esc(x.id)+'" maxlength="80" autocomplete="off" value="'+esc(v.fields[x.id]||'')+'"></label>';});
+  h+='<div class="f"><label class="lb" for="fMemo">メモ</label><div class="row"><textarea id="fMemo" rows="4" placeholder="話したこと、覚えておきたいこと">'+esc(v.memo)+'</textarea><button type="button" class="btn mic" data-act="mic" data-mic="fMemo" aria-pressed="false">🎤 音声</button></div></div>';
+  h+='<div class="acts">'+(m?'<button class="btn danger" type="button" data-act="delMember">🗑 削除</button>':'')+'<button class="btn" type="button" data-act="close">キャンセル</button><button class="btn primary" type="button" data-act="saveMember">保存</button></div>';
+  openModal(h);
+}
+function saveMember(){
+  var c=cur(),sh=$('sheet');if(!c||!sh)return;
+  var name=($('fName').value||'').trim();
+  if(!name){toast('呼び名を入力してください');$('fName').focus();return;}
+  var m=ctx.id?findMember(ctx.id):null;
+  var fields=m?JSON.parse(JSON.stringify(m.fields)):{};
+  Array.prototype.forEach.call(sh.querySelectorAll('[data-col]'),function(i){fields[i.getAttribute('data-col')]=i.value.trim();});
+  var d={name:name,emoji:ctx.emoji||'',markText:($('fMark').value||'').trim(),fields:fields,memo:$('fMemo').value||''};
+  if(m){m.name=d.name;m.emoji=d.emoji;m.markText=d.markText;m.fields=d.fields;m.memo=d.memo;}
+  else{db.members.push({id:uid(),communityId:c.id,name:d.name,emoji:d.emoji,markText:d.markText,fields:d.fields,memo:d.memo,createdAt:Date.now()});}
+  save();closeModal();renderTable();toast('保存しました');
+}
+
+/* ---------- コミュニティ ---------- */
+function openNewComm(){
+  ctx={t:'new'};
+  var h='<h2>新規コミュニティ</h2><label class="f"><span class="lb">名前</span><input id="nName" maxlength="40" autocomplete="off" placeholder="例：ピアノ教室、◯◯課、PTA"></label><fieldset><legend>最初の項目セット</legend>';
+  Object.keys(PRESETS).forEach(function(k,i){h+='<label class="rad"><input type="radio" name="pre" value="'+k+'"'+(i===0?' checked':'')+'><span><b>'+PRESETS[k].n+'</b><small>'+PRESETS[k].d+'</small></span></label>';});
+  h+='</fieldset><label class="chk"><input type="checkbox" id="nFav"><span>★ お気に入りにする</span></label><div class="acts"><button class="btn" type="button" data-act="close">キャンセル</button><button class="btn primary" type="button" data-act="saveNew">作成</button></div>';
+  openModal(h);
+}
+function saveNew(){
+  var name=($('nName').value||'').trim();
+  if(!name){toast('コミュニティ名を入力してください');$('nName').focus();return;}
+  var r=$('sheet').querySelector('input[name=pre]:checked'),k=r?r.value:'free';
+  var c={id:uid(),name:name,isFavorite:!!$('nFav').checked,columns:mkCols(PRESETS[k]?k:'free')};
+  db.communities.push(c);curId=c.id;db.settings.last=c.id;save();closeModal();query='';var q=$('q');if(q)q.value='';renderAll();toast('「'+name+'」を作成しました');
+}
+function toggleFav(){
+  var c=cur();if(!c)return;
+  c.isFavorite=!c.isFavorite;save();renderBar();
+  var b=$('cFav');if(b)setFavBtn(b,c);
+  toast(c.isFavorite?'お気に入りに追加しました':'お気に入りを外しました');
+}
+function setFavBtn(b,c){b.textContent=c.isFavorite?'★ お気に入り（タップで解除）':'☆ お気に入りにする';b.setAttribute('aria-pressed',String(!!c.isFavorite));}
+function openCset(){
+  var c=cur();if(!c)return;
+  ctx={t:'cset'};
+  openModal('<h2>コミュニティ設定</h2><label class="f"><span class="lb">名前</span><input id="cName" maxlength="40" autocomplete="off" value="'+esc(c.name)+'"></label>'
+   +'<div class="f"><button type="button" class="btn" id="cFav" data-act="cfav" aria-pressed="false"></button></div>'
+   +'<h3>表の項目</h3><p class="sub">チェックを外すと表から隠れます。入力済みの内容は消えません。</p><ul id="cols" class="cols"></ul>'
+   +'<div class="row"><input id="newCol" maxlength="20" autocomplete="off" placeholder="項目を追加（例：好きな食べ物）"><button type="button" class="btn" data-act="addcol">追加</button></div>'
+   +'<div class="acts"><button class="btn danger" type="button" data-act="delcomm">🗑 このコミュニティを削除</button><button class="btn primary" type="button" data-act="csdone">完了</button></div>');
+  paintCols();setFavBtn($('cFav'),c);
+}
+function paintCols(){
+  var c=cur(),ul=$('cols');if(!c||!ul)return;
+  ul.innerHTML=c.columns.map(function(x,i){
+    return '<li><label class="sw"><input type="checkbox" data-act="cvis" data-i="'+i+'"'+(x.visible?' checked':'')+'><span>'+(x.visible?'表示':'非表示')+'</span></label>'
+    +'<input class="cl" data-i="'+i+'" maxlength="20" value="'+esc(x.label)+'" aria-label="項目名">'
+    +'<span class="mv"><button type="button" class="btn sm" data-act="cmv" data-d="-1" data-i="'+i+'" aria-label="上へ">↑</button><button type="button" class="btn sm" data-act="cmv" data-d="1" data-i="'+i+'" aria-label="下へ">↓</button>'
+    +(x.custom?'<button type="button" class="btn sm danger" data-act="cdel" data-i="'+i+'" aria-label="項目を削除">🗑</button>':'')+'</span></li>';
+  }).join('');
+}
+function applyName(){
+  var c=cur(),i=$('cName');if(!c||!i)return;
+  var n=i.value.trim();if(!n){i.value=c.name;return;}
+  if(n!==c.name){c.name=n;save();renderBar();}
+}
+
+/* ---------- 設定・パスコード ---------- */
+function openSettings(){
+  var t=ctx.theme||'light',has=!!db.settings.pass;
+  ctx={t:'set',theme:t};
+  openModal('<h2>設定</h2><h3 style="border:0;padding:0">テーマ</h3><div class="row"><button type="button" class="btn" data-act="theme" data-v="light" aria-pressed="'+(t==='light')+'">☀ ライト</button><button type="button" class="btn" data-act="theme" data-v="dark" aria-pressed="'+(t==='dark')+'">☾ ダーク</button></div>'
+   +'<h3>パスコードロック</h3><p class="sub">現在：<b>'+(has?'オン':'オフ')+'</b>。覗き見・誤操作を防ぐ簡易ロックです（データの暗号化ではありません）。</p><div class="row" style="flex-wrap:wrap">'
+   +(has?'<button type="button" class="btn" data-act="pass" data-v="change">変更</button><button type="button" class="btn" data-act="pass" data-v="off">解除</button><button type="button" class="btn" data-act="lockNow">今すぐロック</button>':'<button type="button" class="btn" data-act="pass" data-v="set">パスコードを設定</button>')
+   +'</div><h3>バックアップ</h3><p class="sub">データはこの端末内だけに保存されています。機種変更やブラウザのデータ消去に備えて書き出しておくと安心です。</p><div class="row"><button type="button" class="btn" data-act="export">書き出し</button><button type="button" class="btn" data-act="import">読み込み</button></div>'
+   +'<div class="acts"><button class="btn primary" type="button" data-act="close">閉じる</button></div>');
+}
+function openPass(mode){
+  ctx={t:'pass',mode:mode};
+  var h='<h2>'+(mode==='set'?'パスコードを設定':mode==='change'?'パスコードを変更':'パスコードを解除')+'</h2>';
+  function inp(id,l){return '<label class="f"><span class="lb">'+l+'</span><input id="'+id+'" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>';}
+  if(mode!=='set')h+=inp('pCur','現在のパスコード');
+  if(mode!=='off')h+='<p class="sub">4〜8桁の数字</p>'+inp('pNew','新しいパスコード')+inp('pNew2','もう一度入力');
+  h+='<div class="acts"><button class="btn" type="button" data-act="setback">戻る</button><button class="btn primary" type="button" data-act="passok">'+(mode==='off'?'解除する':'決定')+'</button></div>';
+  openModal(h);
+}
+async function hashPin(pin,salt){
+  try{if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));
+    return 'S'+Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
+  }}catch(e){}
+  var s=salt+':'+pin,h1=5381,h2=52711;
+  for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=((h1<<5)+h1+c)|0;h2=((h2*33)^c)|0;}
+  return 'F'+(h1>>>0).toString(16)+(h2>>>0).toString(16)+s.length;
+}
+async function verifyPin(pin){var p=db.settings.pass;if(!p)return true;return (await hashPin(pin,p.salt))===p.hash;}
+async function submitPass(){
+  var mode=ctx.mode,g=function(id){var e=$(id);return e?e.value:'';};
+  if(mode!=='set'&&!(await verifyPin(g('pCur')))){toast('現在のパスコードが違います');return;}
+  if(mode==='off'){db.settings.pass=null;save();toast('パスコードを解除しました');openSettings();return;}
+  var n=g('pNew');
+  if(!/^\d{4,8}$/.test(n)){toast('4〜8桁の数字で入力してください');return;}
+  if(n!==g('pNew2')){toast('確認用の入力と一致しません');return;}
+  var salt=uid();db.settings.pass={salt:salt,hash:await hashPin(n,salt)};save();
+  toast(mode==='set'?'パスコードを設定しました':'パスコードを変更しました');openSettings();
+}
+function showLock(){
+  unlocked=false;var l=$('lock'),a=$('app');
+  if(a)a.hidden=true;if(l)l.hidden=false;
+  var p=$('lpin');if(p){p.value='';try{p.focus();}catch(e){}}
+  var m=$('lmsg');if(m)m.textContent='';
+}
+async function tryUnlock(){
+  var p=$('lpin');if(!p)return;
+  if(await verifyPin(p.value)){
+    unlocked=true;$('lock').hidden=true;$('app').hidden=false;p.value='';renderAll();
+  }else{var m=$('lmsg');if(m)m.textContent='パスコードが違います';p.value='';}
+}
+function resetAll(){
+  confirmBox('端末内のすべてのデータ（コミュニティ・人物・パスコード）が消えます。バックアップがあれば、初期化後に読み込めます。','初期化する',function(){
+    var th=db.settings.theme;db=blank();db.settings.theme=th;curId='';save();closeModal();unlocked=true;$('lock').hidden=true;$('app').hidden=false;renderAll();toast('初期化しました');
+  },function(){closeModal();});
+}
+
+/* ---------- バックアップ ---------- */
+function doExport(){
+  try{
+    var o={app:'membamemo',version:1,exportedAt:new Date().toISOString(),data:{communities:db.communities,members:db.members,settings:{theme:db.settings.theme}}};
+    var url=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));
+    var a=document.createElement('a');a.href=url;a.download='membamemo-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
+    toast('バックアップを書き出しました');
+  }catch(e){toast('書き出しに失敗しました。ブラウザの設定をご確認ください');}
+}
+function readFile(f){
+  if(!f)return;
+  var r=new FileReader();
+  r.onerror=function(){toast('ファイルを読み込めませんでした');};
+  r.onload=function(){
+    try{
+      var o=JSON.parse(String(r.result));
+      if(!o||o.app!=='membamemo'||!o.data||!Array.isArray(o.data.communities)||!Array.isArray(o.data.members)){toast('MemBaMemoのバックアップファイルではありません');return;}
+      var d=cleanData(o.data);d.theme=o.data.settings&&o.data.settings.theme;
+      ctx={t:'imp',imp:d};
+      openModal('<h2>バックアップの読み込み</h2><p>コミュニティ'+d.communities.length+'件・人物'+d.members.length+'人が見つかりました。どちらで読み込みますか？</p><p class="sub">「上書き」は今のデータをすべて置き換えます。</p><div class="stack"><button class="btn primary" type="button" data-act="imp" data-v="merge">追加（既存データとマージ）</button><button class="btn danger" type="button" data-act="imp" data-v="replace">⚠ 上書き（全置換）</button><button class="btn" type="button" data-act="close">キャンセル</button></div>');
+    }catch(e){toast('ファイルの形式が正しくありません（JSONを読み取れませんでした）');}
+  };
+  r.readAsText(f);
+}
+function applyImport(mode){
+  var d=ctx.imp;if(!d)return;
+  if(mode==='replace'){
+    db.communities=d.communities;db.members=d.members;if(d.theme==='dark'||d.theme==='light')db.settings.theme=d.theme;curId='';
+  }else{
+    d.communities.forEach(function(c){
+      var ex=db.communities.filter(function(x){return x.id===c.id;})[0];
+      if(!ex){db.communities.push(c);}
+      else{c.columns.forEach(function(col){if(!ex.columns.some(function(y){return y.id===col.id;}))ex.columns.push(col);});}
+    });
+    d.members.forEach(function(m){if(!findMember(m.id))db.members.push(m);});
+  }
+  save();applyTheme();closeModal();renderAll();toast(mode==='replace'?'上書きで読み込みました':'追加で読み込みました');
+}
+
+/* ---------- ヘルプ ---------- */
+function openHelp(){
+  openModal('<div class="hp"><h2>使い方・ヘルプ</h2>'
+  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
+  +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
+  +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
+  +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
+  +'<h3>パスコードロック</h3><p>初期状態はオフです。「設定」でいつでもオン・変更・解除できます。覗き見・誤操作を防ぐ簡易ロックで、忘れた場合はデータの初期化が必要です。</p>'
+  +'<div class="acts"><button class="btn primary" type="button" data-act="close">閉じる</button></div></div>');
+}
+
+/* ---------- PWAインストール案内 ---------- */
+function isStandalone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+function maybeInst(){
+  try{
+    if(!booted||!db||db.settings.instDismissed||isStandalone())return;
+    var ios=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+    if(!dp&&!ios)return;
+    var el=$('inst'),go=$('instGo'),tx=$('instTx');if(!el)return;
+    if(go)go.hidden=!dp;
+    if(tx)tx.textContent=dp?'ホーム画面に追加してアプリとして使う':'ホーム画面に追加してアプリとして使う：共有ボタン →「ホーム画面に追加」';
+    setTimeout(function(){el.hidden=false;requestAnimationFrame(function(){el.classList.add('on');});},1200);
+  }catch(e){}
+}
+function dismissInst(){
+  var el=$('inst');if(el){el.classList.remove('on');setTimeout(function(){el.hidden=true;},500);}
+  if(db){db.settings.instDismissed=true;save();}
+}
+window.addEventListener('beforeinstallprompt',function(e){try{e.preventDefault();dp=e;maybeInst();}catch(x){}});
+window.addEventListener('appinstalled',function(){try{dismissInst();}catch(x){}});
+
+/* ---------- イベント ---------- */
+var acts={
+  close:closeModal,
+  mic:function(t){toggleMic(t);},
+  emo:function(t){var v=t.getAttribute('data-v');ctx.emoji=ctx.emoji===v?'':v;Array.prototype.forEach.call($('sheet').querySelectorAll('.eb'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===ctx.emoji));});},
+  saveMember:saveMember,
+  delMember:function(){var m=findMember(ctx.id);if(!m)return;var id=ctx.id;confirmBox('「'+m.name+'」さんの情報を削除します。元に戻せません。','削除する',function(){db.members=db.members.filter(function(x){return x.id!==id;});save();closeModal();renderTable();toast('削除しました');},function(){openMember(id);});},
+  cbOk:function(){var f=cb.ok;if(f)f();},
+  cbBack:function(){var f=cb.back;if(f)f();else closeModal();},
+  saveNew:saveNew,
+  cfav:toggleFav,
+  cvis:function(t){var c=cur();if(!c)return;var x=c.columns[+t.getAttribute('data-i')];if(!x)return;x.visible=t.checked;if(t.nextElementSibling)t.nextElementSibling.textContent=x.visible?'表示':'非表示';save();renderTable();toast(x.visible?'「'+x.label+'」を表示します':'「'+x.label+'」を隠しました');},
+  cmv:function(t){var c=cur();if(!c)return;var i=+t.getAttribute('data-i'),j=i+(+t.getAttribute('data-d'));if(j<0||j>=c.columns.length)return;var a=c.columns[i];c.columns[i]=c.columns[j];c.columns[j]=a;save();paintCols();renderTable();},
+  cdel:function(t){var c=cur();if(!c)return;var x=c.columns[+t.getAttribute('data-i')];if(!x)return;confirmBox('項目「'+x.label+'」と、入力済みの内容を削除します。元に戻せません。','削除する',function(){c.columns=c.columns.filter(function(y){return y!==x;});db.members.forEach(function(m){if(m.communityId===c.id)delete m.fields[x.id];});save();renderTable();openCset();toast('項目を削除しました');},openCset);},
+  addcol:function(){var c=cur(),i=$('newCol');if(!c||!i)return;var n=i.value.trim();if(!n){toast('項目名を入力してください');i.focus();return;}c.columns.push({id:uid(),label:n.slice(0,20),kind:'text',visible:true,custom:true});save();i.value='';paintCols();renderTable();toast('項目を追加しました');},
+  delcomm:function(){var c=cur();if(!c)return;var n=db.members.filter(function(m){return m.communityId===c.id;}).length,id=c.id;confirmBox('「'+c.name+'」と、登録済みの'+n+'人の情報を削除します。元に戻せません。','削除する',function(){db.members=db.members.filter(function(m){return m.communityId!==id;});db.communities=db.communities.filter(function(x){return x.id!==id;});curId='';save();closeModal();renderAll();toast('コミュニティを削除しました');},openCset);},
+  csdone:function(){applyName();closeModal();toast('設定を保存しました');},
+  theme:function(t){setTheme(t.getAttribute('data-v'));openSettings();},
+  pass:function(t){openPass(t.getAttribute('data-v'));},
+  passok:function(){return submitPass();},
+  setback:openSettings,
+  lockNow:function(){closeModal();showLock();},
+  export:doExport,
+  import:function(){var f=$('file');if(f)f.click();},
+  imp:function(t){applyImport(t.getAttribute('data-v'));}
+};
+var sh=$('sheet');
+if(sh){
+  sh.addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('[data-act]'):null;if(!t)return;
+    var f=acts[t.getAttribute('data-act')];if(f)run(function(){return f(t,e);});
+  });
+  sh.addEventListener('change',function(e){
+    run(function(){
+      var t=e.target,c=cur();
+      if(t.id==='cName'){applyName();return;}
+      if(t.classList&&t.classList.contains('cl')&&c){var x=c.columns[+t.getAttribute('data-i')];if(!x)return;var v=t.value.trim();if(!v){t.value=x.label;return;}x.label=v.slice(0,20);save();renderTable();}
+    });
+  });
+}
+on('ov','click',function(e){if(e.target===$('ov'))closeModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov')&&!$('ov').hidden)closeModal();});
+on('selComm','change',function(e){curId=e.target.value;db.settings.last=curId;save();renderAll();});
+on('btnStar','click',toggleFav);
+on('btnNew','click',openNewComm);
+on('btnCset','click',openCset);
+on('btnAdd','click',function(){openMember(null);});
+on('btnHelp','click',openHelp);
+on('btnSet','click',openSettings);
+on('btnTheme','click',function(){setTheme(ctx.theme==='dark'?'light':'dark');});
+on('q','input',function(e){query=e.target.value||'';renderTable();});
+on('file','change',function(e){var f=e.target.files&&e.target.files[0];readFile(f);e.target.value='';});
+on('lgo','click',tryUnlock);
+on('lpin','keydown',function(e){if(e.key==='Enter')return tryUnlock();});
+on('lreset','click',resetAll);
+on('instGo','click',function(){if(!dp)return;try{dp.prompt();if(dp.userChoice)dp.userChoice.then(function(){dismissInst();}).catch(function(){});}catch(e){}});
+on('instNo','click',dismissInst);
+on('tw','click',function(e){
+  if(e.target.closest&&e.target.closest('[data-new]')){openNewComm();return;}
+  var tr=e.target.closest?e.target.closest('tr[data-id]'):null;if(tr)openMember(tr.getAttribute('data-id'));
+});
+on('tw','keydown',function(e){if(e.key!=='Enter')return;var tr=e.target.closest?e.target.closest('tr[data-id]'):null;if(tr)openMember(tr.getAttribute('data-id'));});
+
+/* ---------- 起動 ---------- */
+db=blank();
+(async function boot(){
+  try{
+    idb=await Promise.race([openIDB(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},3000);})]);
+    db=normalize(await idbGet());
+  }catch(e){idb=null;db=normalize(memCopy);toast('端末内保存を使えないため、このタブの間だけ保持されます');}
+  applyTheme();
+  curId=db.settings.last;cur();
+  booted=true;
+  if(db.settings.pass){showLock();}else{unlocked=true;renderAll();}
+  try{if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(function(){});}}catch(e){}
+  maybeInst();
+})();
+});
+</script>
+<footer style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 3rem; padding: 1rem 0.5rem; line-height: 1.5;">
+  <p style="margin-bottom: 0.5rem;">【ご利用について】</p>
+  <p style="margin-bottom: 0.5rem;">本アプリの利用に伴うトラブルやデータ損失等について、開発者は一切の責任を負いかねます。</p>
+  <p style="margin-bottom: 0.5rem;">ご意見・不具合のご報告は X（<a href="https://x.com/lblt_labo" target="_blank" rel="noopener" style="color: #666; text-decoration: underline;">@lblt_labo</a>）までお願いいたします。</p>
+  <p style="margin-top: 0.5rem;"><a href="https://ofuse.me/lbltlabo/letter" target="_blank" rel="noopener noreferrer" style="color: #666; text-decoration: underline;">☕️ 開発者を応援する / メッセージを送る</a></p>
+</footer>
+</body>
+</html>

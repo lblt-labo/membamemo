@@ -1,0 +1,16 @@
+{
+  "name": "MemBaMemo",
+  "short_name": "MemBaMemo",
+  "description": "いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf9f6",
+  "theme_color": "#faf9f6",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
