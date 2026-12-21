@@ -1,4 +1,4 @@
-var CACHE = 'membamemo-v3';
+var CACHE = 'membamemo-v4';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {

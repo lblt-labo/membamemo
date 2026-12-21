@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MemBaMemo</title>
 <meta name="description" content="いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。">
-<meta name="theme-color" content="#faf9f6">
+<meta name="theme-color" content="#e9eee2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MemBaMemo">
 <meta property="og:description" content="いつものあの人を、シーンで記憶するアプリ。登録不要・完全ローカルで使える人物表PWA。">
@@ -18,16 +18,9 @@
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-:root{--bg:#faf9f6;--surf:#fff;--tx:#222;--sub:#666;--line:#d9d6ce;--ac:#0b5cad;--acfg:#fff;--acbg:#e6f0fa;--warn:#9a4300;--sh:rgba(0,0,0,.25)}
+:root{--bg:#e9eee2;--surf:#fbfcf8;--tx:#222;--sub:#55604a;--line:#c3cfb4;--ac:#45602b;--acfg:#fff;--acbg:#d8e2c8;--warn:#9a4300;--sh:rgba(0,0,0,.25)}
 [data-theme=dark]{--bg:#15171a;--surf:#1d2024;--tx:#ececec;--sub:#a9aeb4;--line:#383d43;--ac:#86bfff;--acfg:#0a1c30;--acbg:#233648;--warn:#ffb877;--sh:rgba(0,0,0,.6)}
 
-[data-theme=light][data-pal=mint]{--bg:#e6f4ec;--surf:#fbfefc;--line:#b7d6c4;--acbg:#cfeadb;--ac:#17644a}
-[data-theme=light][data-pal=lavender]{--bg:#efeaf8;--surf:#fdfcff;--line:#cfc3e6;--acbg:#ddd3f1;--ac:#53399b}
-[data-theme=light][data-pal=sakura]{--bg:#fbe9ee;--surf:#fffafc;--line:#eac3cf;--acbg:#f6d3dd;--ac:#912c5c}
-[data-theme=light][data-pal=sky]{--bg:#e4f1fb;--surf:#fafdff;--line:#b5d3ea;--acbg:#cbe3f6;--ac:#0b5cad}
-[data-theme=light][data-pal=lemon]{--bg:#fbf6d9;--surf:#fffef6;--line:#e3d9a0;--acbg:#f4ebb3;--ac:#7a5a00}
-[data-theme=light][data-pal=sage]{--bg:#e9eee2;--surf:#fbfcf8;--line:#c3cfb4;--acbg:#d8e2c8;--ac:#45602b}
-[data-theme=light][data-pal=gray]{--bg:#eceef0;--surf:#fbfcfc;--line:#cbd0d5;--acbg:#dde2e7;--ac:#2f4b6e}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;letter-spacing:.02em}
@@ -120,16 +113,13 @@ select,input[type=text],input[type=search],input[type=password],input:not([type]
 h1{display:flex;align-items:center;gap:8px}
 .logo{flex:0 0 auto;color:var(--ac)}
 .empty svg{display:block;margin:0 auto 8px}
-.pal{display:flex;flex-wrap:wrap;gap:6px}
-.pb{display:inline-flex;align-items:center}
-.pb[aria-pressed=true]::after{content:"✓";font-weight:700;margin-left:6px}
-.dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--tx);margin-right:8px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:inherit;min-height:44px;min-width:44px;padding:0 12px;border:1.5px solid var(--line);background:var(--surf);color:var(--tx);border-radius:16px 14px 17px 14px/14px 17px 14px 16px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--acbg);border:2px solid var(--ac);font-weight:600}
 .chip[aria-pressed=true]::before{content:"✓ "}
 .bd select,.bd input{flex:1 1 0;width:auto;min-width:0}
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -187,9 +177,7 @@ var PRESETS={
  school:{n:'学校・地域',d:'班/関係性・誕生日・連絡手段・メモ',c:[['班/関係性','text'],['誕生日','birthday'],['連絡手段','contact'],['メモ','memo']]},
  free:{n:'フリー',d:'呼び名・目印・メモだけのシンプル構成',c:[['メモ','memo']]}
 };
-var PALS=[['cream','生成り','#faf9f6'],['mint','ミント','#e6f4ec'],['lavender','ラベンダー','#efeaf8'],['sakura','サクラ','#fbe9ee'],['sky','スカイブルー','#e4f1fb'],['lemon','レモン','#fbf6d9'],['sage','ソフトセージ','#e9eee2'],['gray','淡いグレー','#eceef0']];
 var DOODLE='<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ac)"><circle cx="22" cy="22" r="8"/><path d="M8 50c1-9 7-14 14-14s13 5 14 14"/><circle cx="43" cy="26" r="6.5"/><path d="M34 50c1-7 5-11 10-11s9 4 10 11"/></svg>';
-function validPal(p){return PALS.some(function(x){return x[0]===p;})?p:'cream';}
 var WD=['月','火','水','木','金','土','日'];
 var CT=['LINE','メール','電話','Instagram','X','現地のみ'];
 var MD=[31,29,31,30,31,30,31,31,30,31,30,31];
@@ -207,7 +195,7 @@ function run(fn){try{var r=fn();if(r&&r.catch)r.catch(fail);}catch(e){fail(e);}}
 function on(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,function(e){run(function(){return fn(e);});});}
 
 /* ---------- データ ---------- */
-function blank(){return {communities:[],members:[],settings:{theme:'',pal:'cream',last:'',pass:null,instDismissed:false}};}
+function blank(){return {communities:[],members:[],settings:{theme:'',last:'',pass:null,instDismissed:false}};}
 function cleanData(d){
   var cs=[],ms=[];
   (Array.isArray(d.communities)?d.communities:[]).forEach(function(c){
@@ -232,7 +220,7 @@ function normalize(d){
       var c=cleanData(d);b.communities=c.communities;b.members=c.members;
       var s=d.settings||{};
       b.settings.theme=(s.theme==='dark'||s.theme==='light')?s.theme:'';
-      b.settings.last=String(s.last||'');b.settings.pal=validPal(s.pal);
+      b.settings.last=String(s.last||'');
       b.settings.pass=(s.pass&&s.pass.hash&&s.pass.salt)?{salt:String(s.pass.salt),hash:String(s.pass.hash)}:null;
       b.settings.instDismissed=s.instDismissed===true;
     }
@@ -268,15 +256,16 @@ function findMember(id){return db.members.filter(function(m){return m.id===id;})
 
 /* ---------- テーマ ---------- */
 function applyTheme(){
-  var t=db.settings.theme;
+  var t=lsGet()||db.settings.theme;
   if(!t){try{t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}catch(e){t='light';}}
-  document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-pal',validPal(db.settings.pal));
+  document.documentElement.setAttribute('data-theme',t);
   var b=$('btnTheme');if(b)b.textContent=t==='dark'?'☀ ライト':'☾ ダーク';
-  try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',(getComputedStyle(document.documentElement).getPropertyValue('--bg')||'').trim()||(t==='dark'?'#15171a':'#faf9f6'));}catch(e){}
+  try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',(getComputedStyle(document.documentElement).getPropertyValue('--bg')||'').trim()||(t==='dark'?'#15171a':'#e9eee2'));}catch(e){}
   ctx.theme=t;
 }
-function setTheme(t){db.settings.theme=t;save();applyTheme();}
-function setPal(p){db.settings.pal=validPal(p);save();applyTheme();}
+function lsGet(){try{var v=localStorage.getItem('membamemo-theme');return (v==='dark'||v==='light')?v:'';}catch(e){return '';}}
+function lsSet(v){try{localStorage.setItem('membamemo-theme',v);}catch(e){}}
+function setTheme(t){db.settings.theme=t;lsSet(t);save();applyTheme();}
 
 /* ---------- 描画 ---------- */
 function renderAll(){renderBar();renderTable();}
@@ -527,7 +516,6 @@ function openSettings(){
   var t=ctx.theme||'light',has=!!db.settings.pass;
   ctx={t:'set',theme:t};
   openModal('<h2>設定</h2><h3 style="border:0;padding:0">テーマ</h3><div class="row"><button type="button" class="btn" data-act="theme" data-v="light" aria-pressed="'+(t==='light')+'">☀ ライト</button><button type="button" class="btn" data-act="theme" data-v="dark" aria-pressed="'+(t==='dark')+'">☾ ダーク</button></div>'
-   +'<h3>背景の色</h3><p class="sub">ライトモードの壁紙の色です。ダークモードでは変わりません。</p><div class="pal">'+PALS.map(function(p){return '<button type="button" class="btn pb" data-act="pal" data-v="'+p[0]+'" aria-pressed="'+(db.settings.pal===p[0])+'"><span class="dot" style="background:'+p[2]+'"></span>'+p[1]+'</button>';}).join('')+'</div>'
    +'<h3>パスコードロック</h3><p class="sub">現在：<b>'+(has?'オン':'オフ')+'</b>。覗き見・誤操作を防ぐ簡易ロックです（データの暗号化ではありません）。</p><div class="row" style="flex-wrap:wrap">'
    +(has?'<button type="button" class="btn" data-act="pass" data-v="change">変更</button><button type="button" class="btn" data-act="pass" data-v="off">解除</button><button type="button" class="btn" data-act="lockNow">今すぐロック</button>':'<button type="button" class="btn" data-act="pass" data-v="set">パスコードを設定</button>')
    +'</div><h3>バックアップ</h3><p class="sub">データはこの端末内だけに保存されています。機種変更やブラウザのデータ消去に備えて書き出しておくと安心です。</p><div class="row"><button type="button" class="btn" data-act="export">書き出し</button><button type="button" class="btn" data-act="import">読み込み</button></div>'
@@ -583,7 +571,7 @@ function resetAll(){
 /* ---------- バックアップ ---------- */
 function doExport(){
   try{
-    var o={app:'membamemo',version:1,exportedAt:new Date().toISOString(),data:{communities:db.communities,members:db.members,settings:{theme:db.settings.theme,pal:db.settings.pal}}};
+    var o={app:'membamemo',version:1,exportedAt:new Date().toISOString(),data:{communities:db.communities,members:db.members,settings:{theme:db.settings.theme}}};
     var url=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));
     var a=document.createElement('a');a.href=url;a.download='membamemo-backup-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.appendChild(a);a.click();
@@ -599,7 +587,7 @@ function readFile(f){
     try{
       var o=JSON.parse(String(r.result));
       if(!o||o.app!=='membamemo'||!o.data||!Array.isArray(o.data.communities)||!Array.isArray(o.data.members)){toast('MemBaMemoのバックアップファイルではありません');return;}
-      var d=cleanData(o.data);d.theme=o.data.settings&&o.data.settings.theme;d.pal=o.data.settings&&o.data.settings.pal;
+      var d=cleanData(o.data);d.theme=o.data.settings&&o.data.settings.theme;
       ctx={t:'imp',imp:d};
       openModal('<h2>バックアップの読み込み</h2><p>コミュニティ'+d.communities.length+'件・人物'+d.members.length+'人が見つかりました。どちらで読み込みますか？</p><p class="sub">「上書き」は今のデータをすべて置き換えます。</p><div class="stack"><button class="btn primary" type="button" data-act="imp" data-v="merge">追加（既存データとマージ）</button><button class="btn danger" type="button" data-act="imp" data-v="replace">⚠ 上書き（全置換）</button><button class="btn" type="button" data-act="close">キャンセル</button></div>');
     }catch(e){toast('ファイルの形式が正しくありません（JSONを読み取れませんでした）');}
@@ -609,7 +597,7 @@ function readFile(f){
 function applyImport(mode){
   var d=ctx.imp;if(!d)return;
   if(mode==='replace'){
-    db.communities=d.communities;db.members=d.members;if(d.theme==='dark'||d.theme==='light')db.settings.theme=d.theme;if(d.pal)db.settings.pal=validPal(d.pal);curId='';
+    db.communities=d.communities;db.members=d.members;if(d.theme==='dark'||d.theme==='light'){db.settings.theme=d.theme;lsSet(d.theme);}curId='';
   }else{
     d.communities.forEach(function(c){
       var ex=db.communities.filter(function(x){return x.id===c.id;})[0];
@@ -671,7 +659,6 @@ var acts={
   addcol:function(){var c=cur(),i=$('newCol');if(!c||!i)return;var n=i.value.trim();if(!n){toast('項目名を入力してください');i.focus();return;}c.columns.push({id:uid(),label:n.slice(0,20),kind:'text',visible:true,custom:true});save();i.value='';paintCols();renderTable();toast('項目を追加しました');},
   delcomm:function(){var c=cur();if(!c)return;var n=db.members.filter(function(m){return m.communityId===c.id;}).length,id=c.id;confirmBox('「'+c.name+'」と、登録済みの'+n+'人の情報を削除します。元に戻せません。','削除する',function(){db.members=db.members.filter(function(m){return m.communityId!==id;});db.communities=db.communities.filter(function(x){return x.id!==id;});curId='';save();closeModal();renderAll();toast('コミュニティを削除しました');},openCset);},
   csdone:function(){applyName();closeModal();toast('設定を保存しました');},
-  pal:function(t){setPal(t.getAttribute('data-v'));openSettings();},
   theme:function(t){setTheme(t.getAttribute('data-v'));openSettings();},
   pass:function(t){openPass(t.getAttribute('data-v'));},
   passok:function(){return submitPass();},
@@ -720,6 +707,7 @@ on('tw','keydown',function(e){if(e.key!=='Enter')return;var tr=e.target.closest?
 
 /* ---------- 起動 ---------- */
 db=blank();
+try{var et=lsGet();if(et)document.documentElement.setAttribute('data-theme',et);}catch(e){}
 (async function boot(){
   try{
     idb=await Promise.race([openIDB(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},3000);})]);
