@@ -124,6 +124,12 @@ h1{display:flex;align-items:center;gap:8px}
 .pb{display:inline-flex;align-items:center}
 .pb[aria-pressed=true]::after{content:"✓";font-weight:700;margin-left:6px}
 .dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--tx);margin-right:8px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;min-height:44px;min-width:44px;padding:0 12px;border:1.5px solid var(--line);background:var(--surf);color:var(--tx);border-radius:16px 14px 17px 14px/14px 17px 14px 16px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acbg);border:2px solid var(--ac);font-weight:600}
+.chip[aria-pressed=true]::before{content:"✓ "}
+.bd select,.bd input{flex:1 1 0;width:auto;min-width:0}
 </style>
 </head>
 <body>
@@ -176,14 +182,20 @@ h1{display:flex;align-items:center;gap:8px}
 document.addEventListener('DOMContentLoaded',function(){
 var EMOJIS=['☕','🎹','🧢','🎧','👓','🎒','👕','🧣','⌚','💇','🌸','🐶','📚','⚽','🎤','🍙'];
 var PRESETS={
- lesson:{n:'習い事',d:'誕生日・曜日/クラス・連絡手段・メモ',c:[['誕生日','text'],['曜日/クラス','text'],['連絡手段','text'],['メモ','memo']]},
- work:{n:'職場',d:'部署/役割・誕生日・得意分野/担当・メモ',c:[['部署/役割','text'],['誕生日','text'],['得意分野/担当','text'],['メモ','memo']]},
- school:{n:'学校・地域',d:'班/関係性・誕生日・連絡手段・メモ',c:[['班/関係性','text'],['誕生日','text'],['連絡手段','text'],['メモ','memo']]},
+ lesson:{n:'習い事',d:'誕生日・曜日/クラス・連絡手段・メモ',c:[['誕生日','birthday'],['曜日/クラス','weekclass'],['連絡手段','contact'],['メモ','memo']]},
+ work:{n:'職場',d:'部署/役割・誕生日・得意分野/担当・メモ',c:[['部署/役割','text'],['誕生日','birthday'],['得意分野/担当','text'],['メモ','memo']]},
+ school:{n:'学校・地域',d:'班/関係性・誕生日・連絡手段・メモ',c:[['班/関係性','text'],['誕生日','birthday'],['連絡手段','contact'],['メモ','memo']]},
  free:{n:'フリー',d:'呼び名・目印・メモだけのシンプル構成',c:[['メモ','memo']]}
 };
 var PALS=[['cream','生成り','#faf9f6'],['mint','ミント','#e6f4ec'],['lavender','ラベンダー','#efeaf8'],['sakura','サクラ','#fbe9ee'],['sky','スカイブルー','#e4f1fb'],['lemon','レモン','#fbf6d9'],['sage','ソフトセージ','#e9eee2'],['gray','淡いグレー','#eceef0']];
 var DOODLE='<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ac)"><circle cx="22" cy="22" r="8"/><path d="M8 50c1-9 7-14 14-14s13 5 14 14"/><circle cx="43" cy="26" r="6.5"/><path d="M34 50c1-7 5-11 10-11s9 4 10 11"/></svg>';
 function validPal(p){return PALS.some(function(x){return x[0]===p;})?p:'cream';}
+var WD=['月','火','水','木','金','土','日'];
+var CT=['LINE','メール','電話','Instagram','X','現地のみ'];
+var MD=[31,29,31,30,31,30,31,31,30,31,30,31];
+var KINDS=['text','memo','birthday','weekclass','contact'];
+var UP={'誕生日':'birthday','曜日/クラス':'weekclass','連絡手段':'contact'};
+function fixKind(x){var k=KINDS.indexOf(x.kind)>-1?x.kind:'text';if(k==='text'&&x.custom!==true&&UP[String(x.label||'')])k=UP[String(x.label)];return k;}
 var NOVOICE='この端末/環境では音声入力を利用できません';
 var db=null,idb=null,curId='',query='',ctx={},cb={},rec=null,unlocked=false,dp=null,booted=false,memCopy=null;
 function $(id){return document.getElementById(id);}
@@ -201,13 +213,13 @@ function cleanData(d){
   (Array.isArray(d.communities)?d.communities:[]).forEach(function(c){
     if(!c||typeof c!=='object')return;
     var cols=(Array.isArray(c.columns)?c.columns:[]).filter(function(x){return x&&typeof x==='object';}).map(function(x){
-      return {id:String(x.id||uid()),label:String(x.label||'項目').slice(0,30),kind:x.kind==='memo'?'memo':'text',visible:x.visible!==false,custom:x.custom===true};});
+      return {id:String(x.id||uid()),label:String(x.label||'項目').slice(0,30),kind:fixKind(x),visible:x.visible!==false,custom:x.custom===true};});
     cs.push({id:String(c.id||uid()),name:String(c.name||'名称未設定').slice(0,40),isFavorite:c.isFavorite===true,columns:cols});
   });
   (Array.isArray(d.members)?d.members:[]).forEach(function(m){
     if(!m||typeof m!=='object')return;
     var f={};
-    if(m.fields&&typeof m.fields==='object'){Object.keys(m.fields).forEach(function(k){f[k]=String(m.fields[k]==null?'':m.fields[k]);});}
+    if(m.fields&&typeof m.fields==='object'){Object.keys(m.fields).forEach(function(k){var fv=m.fields[k];f[k]=(fv&&typeof fv==='object')?JSON.parse(JSON.stringify(fv)):String(fv==null?'':fv);});}
     ms.push({id:String(m.id||uid()),communityId:String(m.communityId||''),name:String(m.name||'').slice(0,40),emoji:String(m.emoji||'').slice(0,8),markText:String(m.markText||'').slice(0,80),fields:f,memo:String(m.memo||''),createdAt:Number(m.createdAt)||Date.now()});
   });
   ms=ms.filter(function(m){return cs.some(function(c){return c.id===m.communityId;});});
@@ -286,7 +298,7 @@ function renderTable(){
   var ms=db.members.filter(function(m){return m.communityId===c.id;});
   var toks=query.toLowerCase().split(/\s+/).filter(Boolean);
   if(toks.length){ms=ms.filter(function(m){
-    var h=[m.name,m.emoji,m.markText,m.memo].concat(Object.keys(m.fields).map(function(k){return m.fields[k];})).join(' ').toLowerCase();
+    var h=[m.name,m.emoji,m.markText,m.memo].concat(c.columns.map(function(x){return x.kind==='memo'?'':fmt(x.kind,m.fields[x.id]);})).join(' ').toLowerCase();
     return toks.every(function(t){return h.indexOf(t)>-1;});});}
   ms.sort(function(a,b){return a.name.localeCompare(b.name,'ja');});
   if(cnt)cnt.textContent=ms.length+'人'+(toks.length?'（検索結果）':'');
@@ -295,7 +307,7 @@ function renderTable(){
   ms.forEach(function(m){
     var mk=(m.emoji||m.markText)?'<span class="mk">'+(m.emoji?'<span aria-hidden="true">'+esc(m.emoji)+'</span> ':'')+esc(m.markText)+'</span>':'';
     h+='<tr tabindex="0" data-id="'+esc(m.id)+'" aria-label="'+esc(m.name)+'を編集"><th class="stk" scope="row"><span class="nm">'+esc(m.name)+'</span>'+mk+'</th>';
-    cols.forEach(function(x){h+='<td>'+esc(x.kind==='memo'?m.memo:(m.fields[x.id]||''))+'</td>';});
+    cols.forEach(function(x){h+='<td>'+esc(x.kind==='memo'?m.memo:fmt(x.kind,m.fields[x.id]))+'</td>';});
     h+='</tr>';
   });
   tw.innerHTML=h+'</tbody></table>';
@@ -342,6 +354,79 @@ function toggleMic(btn){
   }catch(e){rec=null;setMic(btn,false);toast(NOVOICE);}
 }
 
+/* ---------- 入力補助（誕生日・曜日/クラス・連絡手段） ---------- */
+function normV(kind,v){
+  var o=(v&&typeof v==='object')?v:null,s=(typeof v==='string')?v.trim():'',a;
+  if(kind==='birthday'){
+    var r={m:'',d:'',y:'',raw:''};
+    if(o){r.m=String(o.m||'');r.d=String(o.d||'');r.y=String(o.y||'');r.raw=String(o.raw||'');}
+    else if(s){
+      if((a=s.match(/^(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})\s*日?$/))){r.y=a[1];r.m=String(+a[2]);r.d=String(+a[3]);}
+      else if((a=s.match(/^(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})\s*日?$/))){r.m=String(+a[1]);r.d=String(+a[2]);}
+      else r.raw=s;
+      if(r.m&&(+r.m<1||+r.m>12||+r.d<1||+r.d>31)){r={m:'',d:'',y:'',raw:s};}
+    }
+    return r;
+  }
+  if(kind==='weekclass'){
+    var w={days:[],cls:''};
+    if(o){w.days=(Array.isArray(o.days)?o.days:[]).filter(function(d){return WD.indexOf(d)>-1;});w.cls=String(o.cls||'');}
+    else w.cls=s;
+    return w;
+  }
+  if(kind==='contact'){
+    var c={tags:[],note:''};
+    if(o){c.tags=(Array.isArray(o.tags)?o.tags:[]).filter(function(t){return CT.indexOf(t)>-1;});c.note=String(o.note||'');}
+    else c.note=s;
+    return c;
+  }
+  return typeof v==='string'?v:'';
+}
+function fmt(kind,v){
+  if(kind==='birthday'){
+    var b=normV(kind,v),md=(b.m?b.m+'月':'')+(b.d?b.d+'日':'');
+    if(b.y)return b.y+'年'+md;
+    return md||b.raw;
+  }
+  if(kind==='weekclass'){var w=normV(kind,v);return w.days.join('・')+(w.cls?(w.days.length?' / ':'')+w.cls:'');}
+  if(kind==='contact'){var c=normV(kind,v);return c.tags.join('・')+(c.note?(c.tags.length?' / ':'')+c.note:'');}
+  return normV('text',v);
+}
+function classCands(c,colId){
+  var cnt={},order=[];
+  db.members.forEach(function(m){
+    if(m.communityId!==c.id)return;
+    var k=normV('weekclass',m.fields[colId]).cls.trim();
+    if(!k)return;
+    if(!cnt[k]){cnt[k]=0;order.push(k);}
+    cnt[k]++;
+  });
+  order.sort(function(a,b){return cnt[b]-cnt[a];});
+  return order.slice(0,12);
+}
+function fieldHtml(c,x,val){
+  var L='<span class="lb">'+esc(x.label)+'</span>',i;
+  if(x.kind==='birthday'){
+    var b=normV('birthday',val),mo='<option value="">月 未設定</option>',dy='<option value="">日 未設定</option>';
+    for(i=1;i<=12;i++)mo+='<option value="'+i+'"'+(String(b.m)===String(i)?' selected':'')+'>'+i+'月</option>';
+    for(i=1;i<=31;i++)dy+='<option value="'+i+'"'+(String(b.d)===String(i)?' selected':'')+'>'+i+'日</option>';
+    return '<div class="f" data-bd="'+esc(x.id)+'" data-raw="'+esc(b.raw)+'">'+L+'<div class="row bd"><select data-m aria-label="月">'+mo+'</select><select data-d aria-label="日">'+dy+'</select><input data-y inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年（任意）" aria-label="年（西暦・任意）" value="'+esc(b.y)+'"></div>'
+      +((b.raw&&!b.m&&!b.d)?'<p class="sub" style="margin-top:4px">以前の入力：'+esc(b.raw)+'（月日を選ぶと置き換わります）</p>':'')+'</div>';
+  }
+  if(x.kind==='weekclass'){
+    var w=normV('weekclass',val),cands=classCands(c,x.id);
+    return '<div class="f" data-wc="'+esc(x.id)+'">'+L+'<div class="chips">'+WD.map(function(d){return '<button type="button" class="chip" data-act="chip" data-v="'+d+'" aria-pressed="'+(w.days.indexOf(d)>-1)+'" aria-label="'+d+'曜日">'+d+'</button>';}).join('')+'</div>'
+      +'<input data-cls maxlength="40" autocomplete="off" placeholder="クラス名（例：初級A、夜クラス）" aria-label="クラス名" value="'+esc(w.cls)+'" style="margin-top:6px">'
+      +(cands.length?'<div class="sub" style="margin:6px 0 2px">これまでのクラス（タップで入力）</div><div class="chips">'+cands.map(function(k){return '<button type="button" class="chip" data-act="clsPick" data-v="'+esc(k)+'">'+esc(k)+'</button>';}).join('')+'</div>':'')+'</div>';
+  }
+  if(x.kind==='contact'){
+    var t=normV('contact',val);
+    return '<div class="f" data-ct="'+esc(x.id)+'">'+L+'<div class="chips">'+CT.map(function(k){return '<button type="button" class="chip" data-act="chip" data-v="'+k+'" aria-pressed="'+(t.tags.indexOf(k)>-1)+'">'+k+'</button>';}).join('')+'</div>'
+      +'<textarea data-note rows="2" maxlength="200" placeholder="ID・補足・その他の連絡手段（例：LINEは「@abc」）" aria-label="連絡手段の補足" style="margin-top:6px">'+esc(t.note)+'</textarea></div>';
+  }
+  return '<label class="f">'+L+'<input data-col="'+esc(x.id)+'" maxlength="80" autocomplete="off" value="'+esc(typeof val==='string'?val:'')+'"></label>';
+}
+
 /* ---------- 人物の編集 ---------- */
 function openMember(id){
   var c=cur();if(!c)return;
@@ -352,7 +437,7 @@ function openMember(id){
   h+='<label class="f"><span class="lb">呼び名</span><input id="fName" maxlength="40" autocomplete="off" placeholder="例：たなかさん、りょーちん" value="'+esc(v.name)+'"></label>';
   h+='<div class="f"><span class="lb">目印（絵文字）</span><div class="emo">'+EMOJIS.map(function(e){return '<button type="button" class="eb" data-act="emo" data-v="'+e+'" aria-pressed="'+(ctx.emoji===e)+'" aria-label="目印 '+e+'">'+e+'</button>';}).join('')+'</div></div>';
   h+='<div class="f"><label class="lb" for="fMark">目印メモ（短文）</label><div class="row"><input id="fMark" maxlength="80" autocomplete="off" placeholder="例：緑のリュック、前方の席" value="'+esc(v.markText)+'"><button type="button" class="btn mic" data-act="mic" data-mic="fMark" aria-pressed="false">🎤 音声</button></div></div>';
-  c.columns.forEach(function(x){if(x.visible&&x.kind!=='memo')h+='<label class="f"><span class="lb">'+esc(x.label)+'</span><input data-col="'+esc(x.id)+'" maxlength="80" autocomplete="off" value="'+esc(v.fields[x.id]||'')+'"></label>';});
+  c.columns.forEach(function(x){if(x.visible&&x.kind!=='memo')h+=fieldHtml(c,x,v.fields[x.id]);});
   h+='<div class="f"><label class="lb" for="fMemo">メモ</label><div class="row"><textarea id="fMemo" rows="4" placeholder="話したこと、覚えておきたいこと">'+esc(v.memo)+'</textarea><button type="button" class="btn mic" data-act="mic" data-mic="fMemo" aria-pressed="false">🎤 音声</button></div></div>';
   h+='<div class="acts">'+(m?'<button class="btn danger" type="button" data-act="delMember">🗑 削除</button>':'')+'<button class="btn" type="button" data-act="close">キャンセル</button><button class="btn primary" type="button" data-act="saveMember">保存</button></div>';
   openModal(h);
@@ -363,7 +448,27 @@ function saveMember(){
   if(!name){toast('呼び名を入力してください');$('fName').focus();return;}
   var m=ctx.id?findMember(ctx.id):null;
   var fields=m?JSON.parse(JSON.stringify(m.fields)):{};
+  var bad='';
   Array.prototype.forEach.call(sh.querySelectorAll('[data-col]'),function(i){fields[i.getAttribute('data-col')]=i.value.trim();});
+  Array.prototype.forEach.call(sh.querySelectorAll('[data-bd]'),function(e){
+    var mm=e.querySelector('[data-m]').value,dd=e.querySelector('[data-d]').value,yy=e.querySelector('[data-y]').value.trim();
+    if(!!mm!==!!dd){bad='誕生日は月と日を両方選んでください';return;}
+    if(mm&&+dd>MD[+mm-1]){bad=mm+'月'+dd+'日は存在しません';return;}
+    if(yy&&!/^\d{4}$/.test(yy)){bad='年は4桁の西暦で入力してください';return;}
+    var raw=(mm||dd)?'':(e.getAttribute('data-raw')||'');
+    fields[e.getAttribute('data-bd')]=(mm||yy||raw)?{m:mm,d:dd,y:yy,raw:raw}:'';
+  });
+  Array.prototype.forEach.call(sh.querySelectorAll('[data-wc]'),function(e){
+    var days=Array.prototype.filter.call(e.querySelectorAll('.chip[aria-pressed]'),function(b){return b.getAttribute('aria-pressed')==='true';}).map(function(b){return b.getAttribute('data-v');});
+    var cls=e.querySelector('[data-cls]').value.trim();
+    fields[e.getAttribute('data-wc')]=(days.length||cls)?{days:days,cls:cls}:'';
+  });
+  Array.prototype.forEach.call(sh.querySelectorAll('[data-ct]'),function(e){
+    var tags=Array.prototype.filter.call(e.querySelectorAll('.chip[aria-pressed]'),function(b){return b.getAttribute('aria-pressed')==='true';}).map(function(b){return b.getAttribute('data-v');});
+    var note=e.querySelector('[data-note]').value.trim();
+    fields[e.getAttribute('data-ct')]=(tags.length||note)?{tags:tags,note:note}:'';
+  });
+  if(bad){toast(bad);return;}
   var d={name:name,emoji:ctx.emoji||'',markText:($('fMark').value||'').trim(),fields:fields,memo:$('fMemo').value||''};
   if(m){m.name=d.name;m.emoji=d.emoji;m.markText=d.markText;m.fields=d.fields;m.memo=d.memo;}
   else{db.members.push({id:uid(),communityId:c.id,name:d.name,emoji:d.emoji,markText:d.markText,fields:d.fields,memo:d.memo,createdAt:Date.now()});}
@@ -519,7 +624,7 @@ function applyImport(mode){
 /* ---------- ヘルプ ---------- */
 function openHelp(){
   openModal('<div class="hp"><h2>使い方・ヘルプ</h2>'
-  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
+  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
   +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
   +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
   +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
@@ -552,6 +657,8 @@ var acts={
   close:closeModal,
   mic:function(t){toggleMic(t);},
   emo:function(t){var v=t.getAttribute('data-v');ctx.emoji=ctx.emoji===v?'':v;Array.prototype.forEach.call($('sheet').querySelectorAll('.eb'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===ctx.emoji));});},
+  chip:function(t){t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));},
+  clsPick:function(t){var w=t.closest('[data-wc]'),i=w?w.querySelector('[data-cls]'):null;if(i){i.value=t.getAttribute('data-v');toast('クラス名を入力しました');}},
   saveMember:saveMember,
   delMember:function(){var m=findMember(ctx.id);if(!m)return;var id=ctx.id;confirmBox('「'+m.name+'」さんの情報を削除します。元に戻せません。','削除する',function(){db.members=db.members.filter(function(x){return x.id!==id;});save();closeModal();renderTable();toast('削除しました');},function(){openMember(id);});},
   cbOk:function(){var f=cb.ok;if(f)f();},
