@@ -134,6 +134,12 @@ tr.hl .nm::before{content:"✎ "}
 .jmp{animation:jm 1.3s ease-out;border-radius:14px}
 .jmp .lb::before{content:"✎ ";font-weight:700}
 td[data-col]{cursor:text}
+.shield{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.shield[hidden]{display:none}
+.coverbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;text-align:center;color:var(--tx)}
+.coverbtn:focus-visible{outline:3px solid var(--ac);outline-offset:-8px}
+.cvt{font-size:1.5rem;letter-spacing:.08em}
+.tapmsg{margin-top:18px;padding:10px 22px;min-height:44px;border:2px solid var(--ac);border-radius:16px 14px 17px 14px/14px 17px 14px 16px;font-weight:600;color:var(--ac);background:var(--surf)}
 </style>
 </head>
 <body>
@@ -176,6 +182,15 @@ td[data-col]{cursor:text}
     <button class="link" id="lreset" type="button">パスコードを忘れた場合</button>
   </div>
 </div>
+<div id="cover" class="lock" hidden>
+  <button id="coverBtn" class="coverbtn" type="button" aria-label="タップして表示">
+    <svg class="logo" width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9c0-2.5 2-4.2 4.6-4.2h8.8c2.6 0 4.6 1.8 4.6 4.3 0 2.6-2 4.4-4.6 4.4h-3.4l-4 3.3.4-3.4C6.2 13.5 4 12 4 9z"/><path d="M13 22.5c0-2.3 1.9-4 4.3-4h6.6c2.4 0 4.1 1.7 4.1 3.9 0 2.1-1.6 3.7-3.8 3.9l.5 3-3.8-2.9h-3.5c-2.4 0-4.4-1.8-4.4-3.9z"/><circle cx="10" cy="9" r=".9" fill="currentColor"/><circle cx="14" cy="9" r=".9" fill="currentColor"/></svg>
+    <b class="cvt">MemBaMemo</b>
+    <span class="sub">いつものあの人を、シーンで記憶するアプリ</span>
+    <span class="tapmsg">▼ タップして表示</span>
+  </button>
+</div>
+<div id="shield" class="shield" hidden aria-hidden="true"><svg class="logo" width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9c0-2.5 2-4.2 4.6-4.2h8.8c2.6 0 4.6 1.8 4.6 4.3 0 2.6-2 4.4-4.6 4.4h-3.4l-4 3.3.4-3.4C6.2 13.5 4 12 4 9z"/><path d="M13 22.5c0-2.3 1.9-4 4.3-4h6.6c2.4 0 4.1 1.7 4.1 3.9 0 2.1-1.6 3.7-3.8 3.9l.5 3-3.8-2.9h-3.5c-2.4 0-4.4-1.8-4.4-3.9z"/><circle cx="10" cy="9" r=".9" fill="currentColor"/><circle cx="14" cy="9" r=".9" fill="currentColor"/></svg><b class="cvt">MemBaMemo</b></div>
 <div class="inst" id="inst" hidden role="dialog" aria-label="ホーム画面に追加">
   <p id="instTx">ホーム画面に追加してアプリとして使う</p>
   <div class="row"><button class="btn primary" id="instGo" type="button">追加する</button><button class="btn" id="instNo" type="button">閉じる</button></div>
@@ -200,7 +215,7 @@ var KINDS=['text','memo','birthday','weekclass','contact'];
 var UP={'誕生日':'birthday','曜日/クラス':'weekclass','連絡手段':'contact'};
 function fixKind(x){var k=KINDS.indexOf(x.kind)>-1?x.kind:'text';if(k==='text'&&x.custom!==true&&UP[String(x.label||'')])k=UP[String(x.label)];return k;}
 var NOVOICE='この端末/環境では音声入力を利用できません';
-var hiId='',db=null,idb=null,curId='',query='',ctx={},cb={},rec=null,unlocked=false,dp=null,booted=false,memCopy=null;
+var hiId='',pickerAt=0,hiddenAt=0,db=null,idb=null,curId='',query='',ctx={},cb={},rec=null,unlocked=false,dp=null,booted=false,memCopy=null;
 function $(id){return document.getElementById(id);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -210,7 +225,7 @@ function run(fn){try{var r=fn();if(r&&r.catch)r.catch(fail);}catch(e){fail(e);}}
 function on(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,function(e){run(function(){return fn(e);});});}
 
 /* ---------- データ ---------- */
-function blank(){return {communities:[],members:[],settings:{theme:'',last:'',pass:null,instDismissed:false}};}
+function blank(){return {communities:[],members:[],settings:{theme:'',last:'',pass:null,instDismissed:false,cover:false}};}
 function cleanData(d){
   var cs=[],ms=[];
   (Array.isArray(d.communities)?d.communities:[]).forEach(function(c){
@@ -239,7 +254,7 @@ function normalize(d){
       b.settings.theme=(s.theme==='dark'||s.theme==='light')?s.theme:'';
       b.settings.last=String(s.last||'');
       b.settings.pass=(s.pass&&s.pass.hash&&s.pass.salt)?{salt:String(s.pass.salt),hash:String(s.pass.hash)}:null;
-      b.settings.instDismissed=s.instDismissed===true;
+      b.settings.instDismissed=s.instDismissed===true;b.settings.cover=s.cover===true;
     }
   }catch(e){}
   return b;
@@ -365,7 +380,7 @@ function renderTable(){
 /* ---------- モーダル基盤 ---------- */
 function openModal(html,noFocus){
   var s=$('sheet'),o=$('ov');if(!s||!o)return;
-  s.className='sheet';s.innerHTML=html;o.hidden=false;document.body.classList.add('noscroll');s.scrollTop=0;
+  s.className='sheet';s.innerHTML=html;o.hidden=false;o.style.visibility='';document.body.classList.add('noscroll');s.scrollTop=0;
   if(!noFocus){try{var f=s.querySelector('input:not([type=checkbox]):not([type=radio]),button');if(f)f.focus({preventScroll:true});}catch(e){}}
 }
 function closeModal(){
@@ -608,7 +623,7 @@ function openSettings(){
   openModal('<h2>設定</h2><h3 style="border:0;padding:0">テーマ</h3><div class="row"><button type="button" class="btn" data-act="theme" data-v="light" aria-pressed="'+(t==='light')+'">☀ ライト</button><button type="button" class="btn" data-act="theme" data-v="dark" aria-pressed="'+(t==='dark')+'">☾ ダーク</button></div>'
    +'<h3>パスコードロック</h3><p class="sub">現在：<b>'+(has?'オン':'オフ')+'</b>。覗き見・誤操作を防ぐ簡易ロックです（データの暗号化ではありません）。</p><div class="row" style="flex-wrap:wrap">'
    +(has?'<button type="button" class="btn" data-act="pass" data-v="change">変更</button><button type="button" class="btn" data-act="pass" data-v="off">解除</button><button type="button" class="btn" data-act="lockNow">今すぐロック</button>':'<button type="button" class="btn" data-act="pass" data-v="set">パスコードを設定</button>')
-   +'</div><h3>バックアップ</h3><p class="sub">データはこの端末内だけに保存されています。機種変更やブラウザのデータ消去に備えて書き出しておくと安心です。</p><div class="row"><button type="button" class="btn" data-act="export">書き出し</button><button type="button" class="btn" data-act="import">読み込み</button></div>'
+   +'</div><h3>プライバシー</h3><p class="sub">アプリを離れている間は、画面を自動で隠します。</p><button type="button" class="btn" data-act="cover" aria-pressed="'+(!!db.settings.cover)+'" style="height:auto;padding:8px 14px;text-align:left">'+(db.settings.cover?'✓ ':'')+'起動時に表紙カバーを挟む（タップで表示）：'+(db.settings.cover?'オン':'オフ')+'</button><p class="sub" style="margin-top:6px">パスコードがオンのときは、ロック画面が表紙の代わりになります。</p><h3>バックアップ</h3><p class="sub">データはこの端末内だけに保存されています。機種変更やブラウザのデータ消去に備えて書き出しておくと安心です。</p><div class="row"><button type="button" class="btn" data-act="export">書き出し</button><button type="button" class="btn" data-act="import">読み込み</button></div>'
    +'<div class="acts"><button class="btn primary" type="button" data-act="close">閉じる</button></div>');
 }
 function openPass(mode){
@@ -646,10 +661,26 @@ function showLock(){
   var p=$('lpin');if(p){p.value='';try{p.focus();}catch(e){}}
   var m=$('lmsg');if(m)m.textContent='';
 }
+function showCover(){
+  stopRec();unlocked=false;
+  var c=$('cover'),a=$('app');if(a)a.hidden=true;if(c)c.hidden=false;
+  var b=$('coverBtn');if(b){try{b.focus({preventScroll:true});}catch(e){}}
+}
+function openCover(){
+  var c=$('cover'),a=$('app'),o=$('ov');
+  if(c)c.hidden=true;if(a)a.hidden=false;if(o)o.style.visibility='';
+  unlocked=true;renderAll();
+}
+function regate(){
+  var a=$('app');if(!a||a.hidden)return;
+  stopRec();
+  var o=$('ov');if(o&&!o.hidden)o.style.visibility='hidden';
+  if(db.settings.pass)showLock();else if(db.settings.cover)showCover();
+}
 async function tryUnlock(){
   var p=$('lpin');if(!p)return;
   if(await verifyPin(p.value)){
-    unlocked=true;$('lock').hidden=true;$('app').hidden=false;p.value='';renderAll();
+    unlocked=true;$('lock').hidden=true;$('app').hidden=false;p.value='';var ov0=$('ov');if(ov0)ov0.style.visibility='';renderAll();
   }else{var m=$('lmsg');if(m)m.textContent='パスコードが違います';p.value='';}
 }
 function resetAll(){
@@ -706,7 +737,7 @@ function openHelp(){
   +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
   +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
   +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
-  +'<h3>パスコードロック</h3><p>初期状態はオフです。「設定」でいつでもオン・変更・解除できます。覗き見・誤操作を防ぐ簡易ロックで、忘れた場合はデータの初期化が必要です。</p>'
+  +'<h3>パスコードロック</h3><p>初期状態はオフです。「設定」でいつでもオン・変更・解除できます。覗き見・誤操作を防ぐ簡易ロックで、忘れた場合はデータの初期化が必要です。</p><p>他のアプリへ切り替えている間は、画面を自動で隠します。パスコードがオンのときは、20秒以上離れて戻るとロック画面が出ます。設定の「起動時に表紙カバーを挟む」をオンにすると（パスコードがオフのとき）、起動時や復帰時に、表紙をタップするまで表を表示しません。</p>'
   +'<div class="acts"><button class="btn primary" type="button" data-act="close">閉じる</button></div></div>');
 }
 
@@ -755,7 +786,8 @@ var acts={
   setback:openSettings,
   lockNow:function(){closeModal();showLock();},
   export:doExport,
-  import:function(){var f=$('file');if(f)f.click();},
+  import:function(){var f=$('file');pickerAt=Date.now();if(f)f.click();},
+  cover:function(){db.settings.cover=!db.settings.cover;save();openSettings();toast(db.settings.cover?'起動時に表紙カバーを挟みます':'表紙カバーをオフにしました');},
   imp:function(t){applyImport(t.getAttribute('data-v'));}
 };
 var sh=$('sheet');
@@ -793,7 +825,7 @@ on('btnSet','click',openSettings);
 on('btnTheme','click',function(){setTheme(ctx.theme==='dark'?'light':'dark');});
 on('selSort','change',function(e){setSort(e.target.value);});
 on('q','input',function(e){query=e.target.value||'';renderTable();});
-on('file','change',function(e){var f=e.target.files&&e.target.files[0];readFile(f);e.target.value='';});
+on('file','change',function(e){pickerAt=0;var f=e.target.files&&e.target.files[0];readFile(f);e.target.value='';});
 on('lgo','click',tryUnlock);
 on('lpin','keydown',function(e){if(e.key==='Enter')return tryUnlock();});
 on('lreset','click',resetAll);
@@ -809,6 +841,23 @@ on('tw','click',function(e){
 });
 on('tw','keydown',function(e){if(e.key!=='Enter')return;if(e.target.closest&&e.target.closest('[data-mv]'))return;var tr=e.target.closest?e.target.closest('tr[data-id]'):null;if(tr)openMember(tr.getAttribute('data-id'));});
 
+on('coverBtn','click',openCover);
+var GRACE=20000;
+function shieldOn(){try{var e=$('shield');if(e)e.hidden=false;}catch(x){}}
+function shieldOff(){try{var e=$('shield');if(e)e.hidden=true;}catch(x){}}
+document.addEventListener('visibilitychange',function(){
+  try{
+    if(document.hidden){hiddenAt=Date.now();shieldOn();return;}
+    shieldOff();
+    var away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;
+    if(!booted||!db)return;
+    var picking=pickerAt&&(Date.now()-pickerAt<120000);
+    if(away>GRACE&&!picking&&(db.settings.pass||db.settings.cover))regate();
+  }catch(e){}
+});
+window.addEventListener('pagehide',function(){shieldOn();});
+window.addEventListener('pageshow',function(){try{if(!document.hidden)shieldOff();}catch(e){}});
+
 /* ---------- 起動 ---------- */
 db=blank();
 try{var et=lsGet();if(et)document.documentElement.setAttribute('data-theme',et);}catch(e){}
@@ -820,7 +869,7 @@ try{var et=lsGet();if(et)document.documentElement.setAttribute('data-theme',et);
   applyTheme();
   curId=db.settings.last;cur();
   booted=true;
-  if(db.settings.pass){showLock();}else{unlocked=true;renderAll();}
+  if(db.settings.pass){showLock();}else if(db.settings.cover){showCover();}else{unlocked=true;renderAll();}
   try{if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(function(){});}}catch(e){}
   maybeInst();
 })();
