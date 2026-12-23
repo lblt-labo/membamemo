@@ -140,6 +140,11 @@ td[data-col]{cursor:text}
 .coverbtn:focus-visible{outline:3px solid var(--ac);outline-offset:-8px}
 .cvt{font-size:1.5rem;letter-spacing:.08em}
 .tapmsg{margin-top:18px;padding:10px 22px;min-height:44px;border:2px solid var(--ac);border-radius:16px 14px 17px 14px/14px 17px 14px 16px;font-weight:600;color:var(--ac);background:var(--surf)}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--clamp,3);line-clamp:var(--clamp,3);overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
+:root{--clamp:3}
+@media(max-width:640px){:root{--clamp:2}}
+textarea.auto{overflow-y:auto;resize:none;max-height:55dvh;min-height:calc(3.4em + 20px)}
+#fMemo{min-height:calc(6.8em + 20px)}
 </style>
 </head>
 <body>
@@ -366,7 +371,7 @@ function renderTable(){
     var nmh='<span class="nm">'+esc(m.name)+'</span>'+mk;
     if(showMv){nmh='<div class="nmwrap"><div class="nmbox">'+nmh+'</div><div class="mvbtns"><button type="button" class="btn mvb" data-mv="up" data-id="'+esc(m.id)+'" aria-label="'+esc(m.name)+'を上へ"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="btn mvb" data-mv="down" data-id="'+esc(m.id)+'" aria-label="'+esc(m.name)+'を下へ"'+(i===ms.length-1?' disabled':'')+'>↓</button></div></div>';}
     h+='<tr'+(m.id===hiId?' class="hl"':'')+' tabindex="0" data-id="'+esc(m.id)+'" aria-label="'+esc(m.name)+'を編集"><th class="stk" scope="row">'+nmh+'</th>';
-    cols.forEach(function(x){h+='<td data-col="'+esc(x.kind==='memo'?'memo':x.id)+'">'+esc(x.kind==='memo'?m.memo:fmt(x.kind,m.fields[x.id]))+'</td>';});
+    cols.forEach(function(x){h+='<td data-col="'+esc(x.kind==='memo'?'memo':x.id)+'"><div class="clamp">'+esc(x.kind==='memo'?m.memo:fmt(x.kind,m.fields[x.id]))+'</div></td>';});
     h+='</tr>';
   });
   tw.innerHTML=h+'</tbody></table>';
@@ -411,7 +416,7 @@ function toggleMic(btn){
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){toast(NOVOICE);return;}
     var r=new SR();r.lang='ja-JP';r.interimResults=false;r.continuous=false;
-    r.onresult=function(e){try{var t='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)t+=e.results[i][0].transcript;}if(t)inp.value+=t;}catch(x){}};
+    r.onresult=function(e){try{var t='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)t+=e.results[i][0].transcript;}if(t){inp.value+=t;if(inp.tagName==='TEXTAREA')autosize(inp);}}catch(x){}};
     r.onerror=function(e){var er=e&&e.error;if(er==='no-speech')toast('聞き取れませんでした');else if(er!=='aborted')toast(NOVOICE);};
     r.onend=function(){setMic(btn,false);if(rec&&rec.r===r)rec=null;};
     rec={r:r,btn:btn};setMic(btn,true);r.start();
@@ -486,7 +491,7 @@ function fieldHtml(c,x,val){
   if(x.kind==='contact'){
     var t=normV('contact',val);
     return '<div class="f" data-ct="'+esc(x.id)+'">'+L+'<div class="chips">'+CT.map(function(k){return '<button type="button" class="chip" data-act="chip" data-v="'+k+'" aria-pressed="'+(t.tags.indexOf(k)>-1)+'">'+k+'</button>';}).join('')+'</div>'
-      +'<textarea data-note rows="2" maxlength="200" placeholder="ID・補足・その他の連絡手段（例：LINEは「@abc」）" aria-label="連絡手段の補足" style="margin-top:6px">'+esc(t.note)+'</textarea></div>';
+      +'<textarea data-note class="auto" rows="2" maxlength="200" placeholder="ID・補足・その他の連絡手段（例：LINEは「@abc」）" aria-label="連絡手段の補足" style="margin-top:6px">'+esc(t.note)+'</textarea></div>';
   }
   return '<label class="f">'+L+'<input data-col="'+esc(x.id)+'" maxlength="80" autocomplete="off" value="'+esc(typeof val==='string'?val:'')+'"></label>';
 }
@@ -502,10 +507,12 @@ function openMember(id,focusKey){
   h+='<div class="f"><span class="lb">目印（絵文字）</span><div class="emo">'+EMOJIS.map(function(e){return '<button type="button" class="eb" data-act="emo" data-v="'+e+'" aria-pressed="'+(ctx.emoji===e)+'" aria-label="目印 '+e+'">'+e+'</button>';}).join('')+'</div></div>';
   h+='<div class="f"><label class="lb" for="fMark">目印メモ（短文）</label><div class="row"><input id="fMark" maxlength="80" autocomplete="off" placeholder="例：緑のリュック、前方の席" value="'+esc(v.markText)+'"><button type="button" class="btn mic" data-act="mic" data-mic="fMark" aria-pressed="false">🎤 音声</button></div></div>';
   c.columns.forEach(function(x){if(x.visible&&x.kind!=='memo')h+=fieldHtml(c,x,v.fields[x.id]);});
-  h+='<div class="f"><label class="lb" for="fMemo">メモ</label><div class="row"><textarea id="fMemo" rows="4" placeholder="話したこと、覚えておきたいこと">'+esc(v.memo)+'</textarea><button type="button" class="btn mic" data-act="mic" data-mic="fMemo" aria-pressed="false">🎤 音声</button></div></div>';
+  h+='<div class="f"><label class="lb" for="fMemo">メモ</label><div class="row"><textarea id="fMemo" class="auto" rows="4" placeholder="話したこと、覚えておきたいこと">'+esc(v.memo)+'</textarea><button type="button" class="btn mic" data-act="mic" data-mic="fMemo" aria-pressed="false">🎤 音声</button></div></div>';
   h+='<div class="acts">'+(m?'<button class="btn danger" type="button" data-act="delMember">🗑 削除</button>':'')+'<button class="btn" type="button" data-act="close">キャンセル</button><button class="btn primary" type="button" data-act="saveMember">保存</button></div>';
-  openModal(h,!!focusKey);if(focusKey)jumpTo(focusKey);
+  openModal(h,!!focusKey);autosizeAll();if(focusKey)jumpTo(focusKey);
 }
+function autosize(t){try{if(!t)return;t.style.height='auto';var h=t.scrollHeight;if(h>0)t.style.height=(h+4)+'px';}catch(e){}}
+function autosizeAll(){try{var sh=$('sheet');if(!sh)return;Array.prototype.forEach.call(sh.querySelectorAll('textarea.auto'),autosize);}catch(e){}}
 function byAttr(root,attr,val){var l=root.querySelectorAll('['+attr+']');for(var i=0;i<l.length;i++){if(l[i].getAttribute(attr)===val)return l[i];}return null;}
 function jumpTo(key){
   var sh=$('sheet');if(!sh||!key)return;
@@ -519,6 +526,7 @@ function jumpTo(key){
   var wrap=(el.closest&&el.closest('.f'))||el;
   setTimeout(function(){
     try{wrap.classList.add('jmp');setTimeout(function(){try{wrap.classList.remove('jmp');}catch(e){}},1300);}catch(e){}
+    try{if(el.tagName==='TEXTAREA')autosize(el);}catch(e){}
     try{el.focus({preventScroll:true});}catch(e){}
     try{if(typeof el.setSelectionRange==='function'){var n=(el.value||'').length;el.setSelectionRange(n,n);}}catch(e){}
     try{wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
@@ -733,7 +741,7 @@ function applyImport(mode){
 /* ---------- ヘルプ ---------- */
 function openHelp(){
   openModal('<div class="hp"><h2>使い方・ヘルプ</h2>'
-  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧の名前をタップすると先頭から、メモなど各項目のセルをタップするとその欄へ直接ジャンプして編集できます。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
+  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧のメモは3行（スマホは2行）までの省略表示です。タップすると全文を確認・追記できます。</li><li>一覧の名前をタップすると先頭から、メモなど各項目のセルをタップするとその欄へ直接ジャンプして編集できます。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
   +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
   +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
   +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
@@ -805,6 +813,7 @@ if(sh){
   });
 }
 if(sh){
+  sh.addEventListener('input',function(e){try{var t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.classList.contains('auto'))autosize(t);}catch(x){}});
   sh.addEventListener('focusin',function(e){
     try{
       var t=e.target;if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
