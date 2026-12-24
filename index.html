@@ -145,6 +145,14 @@ td[data-col]{cursor:text}
 @media(max-width:640px){:root{--clamp:2}}
 textarea.auto{overflow-y:auto;resize:none;max-height:55dvh;min-height:calc(3.4em + 20px)}
 #fMemo{min-height:calc(6.8em + 20px)}
+[hidden]{display:none!important}
+.sheet.full{height:min(94%,780px);max-height:94%;max-width:640px;display:flex;flex-direction:column;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.sheet.full.kb{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.mhd h2{margin:0;word-break:break-word}
+.sheet.full .lb{flex:0 0 auto;margin-top:6px}
+.sheet.full .paper{flex:1 1 auto;min-height:0;width:100%;resize:none;overflow-y:auto;font-size:1.05rem;line-height:2;padding:0 14px;border-radius:6px 16px 8px 18px/16px 8px 18px 6px;background-color:var(--surf);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2em - 1px),var(--line) calc(2em - 1px),var(--line) 2em);background-attachment:local;background-origin:content-box}
+.sheet.full .acts{flex:0 0 auto;margin-top:12px}
 </style>
 </head>
 <body>
@@ -385,12 +393,12 @@ function renderTable(){
 /* ---------- モーダル基盤 ---------- */
 function openModal(html,noFocus){
   var s=$('sheet'),o=$('ov');if(!s||!o)return;
-  s.className='sheet';s.innerHTML=html;o.hidden=false;o.style.visibility='';document.body.classList.add('noscroll');s.scrollTop=0;
+  vvOff();s.className='sheet';s.innerHTML=html;o.hidden=false;o.style.visibility='';document.body.classList.add('noscroll');s.scrollTop=0;
   if(!noFocus){try{var f=s.querySelector('input:not([type=checkbox]):not([type=radio]),button');if(f)f.focus({preventScroll:true});}catch(e){}}
 }
 function closeModal(){
   stopRec();var s=$('sheet'),o=$('ov');
-  if(o)o.hidden=true;if(s){s.innerHTML='';s.className='sheet';}document.body.classList.remove('noscroll');
+  if(o)o.hidden=true;vvOff();if(s){s.innerHTML='';s.className='sheet';}document.body.classList.remove('noscroll');
 }
 function confirmBox(msg,ok,okFn,backFn){
   cb={ok:okFn,back:backFn};
@@ -511,7 +519,7 @@ function openMember(id,focusKey){
   h+='<div class="acts">'+(m?'<button class="btn danger" type="button" data-act="delMember">🗑 削除</button>':'')+'<button class="btn" type="button" data-act="close">キャンセル</button><button class="btn primary" type="button" data-act="saveMember">保存</button></div>';
   openModal(h,!!focusKey);autosizeAll();if(focusKey)jumpTo(focusKey);
 }
-function autosize(t){try{if(!t)return;t.style.height='auto';var h=t.scrollHeight;if(h>0)t.style.height=(h+4)+'px';}catch(e){}}
+function autosize(t){try{if(!t||!t.classList||!t.classList.contains('auto'))return;t.style.height='auto';var h=t.scrollHeight;if(h>0)t.style.height=(h+4)+'px';}catch(e){}}
 function autosizeAll(){try{var sh=$('sheet');if(!sh)return;Array.prototype.forEach.call(sh.querySelectorAll('textarea.auto'),autosize);}catch(e){}}
 function byAttr(root,attr,val){var l=root.querySelectorAll('['+attr+']');for(var i=0;i<l.length;i++){if(l[i].getAttribute(attr)===val)return l[i];}return null;}
 function jumpTo(key){
@@ -532,6 +540,56 @@ function jumpTo(key){
     try{wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
     setTimeout(function(){try{if(document.activeElement===el)wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},450);
   },150);
+}
+var vvFn=null;
+function vvOn(){
+  try{
+    var vv=window.visualViewport;if(!vv)return;
+    vvFn=function(){try{var o=$('ov');if(!o)return;o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto';}catch(e){}};
+    vv.addEventListener('resize',vvFn);vv.addEventListener('scroll',vvFn);vvFn();
+  }catch(e){}
+}
+function vvOff(){
+  try{var vv=window.visualViewport;if(vv&&vvFn){vv.removeEventListener('resize',vvFn);vv.removeEventListener('scroll',vvFn);}}catch(e){}
+  vvFn=null;
+  try{var o=$('ov');if(o){o.style.top='';o.style.height='';o.style.bottom='';}}catch(e){}
+}
+function memoDirty(){var ta=$('mMemo');return !!ta&&ctx.t==='memo'&&ta.value!==ctx.memo0;}
+function tryClose(){if(ctx.t==='memo'&&$('mMemo'))memoCancel();else closeModal();}
+function memoCancel(){
+  if(!memoDirty()){closeModal();return;}
+  var w=$('mwarn'),a=$('mact');if(w)w.hidden=false;if(a)a.hidden=true;
+  try{var b=w?w.querySelector('[data-act=memoBack]'):null;if(b)b.focus({preventScroll:true});}catch(e){}
+}
+function memoBack(){
+  var w=$('mwarn'),a=$('mact');if(w)w.hidden=true;if(a)a.hidden=false;
+  try{var ta=$('mMemo');if(ta)ta.focus({preventScroll:true});}catch(e){}
+}
+function openMemo(id){
+  var m=findMember(id);if(!m)return;
+  ctx={t:'memo',id:id,memo0:m.memo};
+  var SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  var h='<div class="mhd"><h2>'+esc(m.name)+' <span class="sub" style="font-size:.85rem">のメモ</span></h2>'
+   +(SR?'<button type="button" class="btn mic" data-act="mic" data-mic="mMemo" aria-pressed="false">🎤 音声</button>':'')+'</div>'
+   +'<label class="lb" for="mMemo">全文の確認・追記・編集ができます</label>'
+   +'<textarea id="mMemo" class="paper" placeholder="話したこと、覚えておきたいこと">'+esc(m.memo)+'</textarea>'
+   +'<div class="acts" id="mact"><button class="btn" type="button" data-act="memoCancel">キャンセル</button><button class="btn primary" type="button" data-act="memoSave">保存</button></div>'
+   +'<div id="mwarn" hidden><p class="sub" role="alert" style="margin:10px 0 0">⚠ 保存していない変更があります。</p><div class="acts" style="margin-top:6px"><button class="btn" type="button" data-act="memoBack">編集に戻る</button><button class="btn danger" type="button" data-act="memoDiscard">破棄して閉じる</button></div></div>';
+  openModal(h,true);
+  var sh=$('sheet');if(sh)sh.classList.add('full');
+  vvOn();
+  setTimeout(function(){
+    var ta=$('mMemo');if(!ta)return;
+    try{ta.focus({preventScroll:true});var n=ta.value.length;ta.setSelectionRange(n,n);ta.scrollTop=ta.scrollHeight;}catch(e){}
+  },150);
+}
+function saveMemo(){
+  var c=cur(),m=findMember(ctx.id),ta=$('mMemo');if(!c||!m||!ta)return;
+  var before=posOf(c,m.id),v=ta.value;
+  if(v!==m.memo){m.memo=v;m.updatedAt=Date.now();}
+  save();closeModal();
+  hiId=(before!==posOf(c,m.id))?m.id:'';
+  renderTable();toast('メモを保存しました');
 }
 function saveMember(){
   var c=cur(),sh=$('sheet');if(!c||!sh)return;
@@ -741,7 +799,7 @@ function applyImport(mode){
 /* ---------- ヘルプ ---------- */
 function openHelp(){
   openModal('<div class="hp"><h2>使い方・ヘルプ</h2>'
-  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧のメモは3行（スマホは2行）までの省略表示です。タップすると全文を確認・追記できます。</li><li>一覧の名前をタップすると先頭から、メモなど各項目のセルをタップするとその欄へ直接ジャンプして編集できます。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
+  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧のメモは3行（スマホは2行）までの省略表示です。タップすると全文を確認・追記できます。</li><li>一覧の名前をタップすると、編集画面を先頭から開きます。メモのセルをタップすると、メモ専用シートで全文を確認・追記できます。ほかの項目のセルをタップすると、その欄へ直接ジャンプします。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
   +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
   +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
   +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
@@ -774,6 +832,7 @@ var acts={
   close:closeModal,
   mic:function(t){toggleMic(t);},
   emo:function(t){var v=t.getAttribute('data-v');ctx.emoji=ctx.emoji===v?'':v;Array.prototype.forEach.call($('sheet').querySelectorAll('.eb'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===ctx.emoji));});},
+  memoSave:saveMemo,memoCancel:memoCancel,memoBack:memoBack,memoDiscard:function(){closeModal();},
   chip:function(t){t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));},
   clsPick:function(t){var w=t.closest('[data-wc]'),i=w?w.querySelector('[data-cls]'):null;if(i){i.value=t.getAttribute('data-v');toast('クラス名を入力しました');}},
   saveMember:saveMember,
@@ -822,8 +881,8 @@ if(sh){
     }catch(x){}
   });
 }
-on('ov','click',function(e){if(e.target===$('ov'))closeModal();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov')&&!$('ov').hidden)closeModal();});
+on('ov','click',function(e){if(e.target===$('ov'))tryClose();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('ov')&&!$('ov').hidden)tryClose();});
 on('selComm','change',function(e){curId=e.target.value;db.settings.last=curId;save();renderAll();});
 on('btnStar','click',toggleFav);
 on('btnNew','click',openNewComm);
@@ -846,7 +905,9 @@ on('tw','click',function(e){
   if(mvb){if(!mvb.disabled)moveMember(mvb.getAttribute('data-id'),mvb.getAttribute('data-mv')==='up'?-1:1);return;}
   var tr=e.target.closest?e.target.closest('tr[data-id]'):null;if(!tr)return;
   var td=e.target.closest('td[data-col]');
-  openMember(tr.getAttribute('data-id'),td?td.getAttribute('data-col'):null);
+  var dc=td?td.getAttribute('data-col'):null;
+  if(dc==='memo')openMemo(tr.getAttribute('data-id'));
+  else openMember(tr.getAttribute('data-id'),dc);
 });
 on('tw','keydown',function(e){if(e.key!=='Enter')return;if(e.target.closest&&e.target.closest('[data-mv]'))return;var tr=e.target.closest?e.target.closest('tr[data-id]'):null;if(tr)openMember(tr.getAttribute('data-id'));});
 
