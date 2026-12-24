@@ -153,6 +153,9 @@ textarea.auto{overflow-y:auto;resize:none;max-height:55dvh;min-height:calc(3.4em
 .sheet.full .lb{flex:0 0 auto;margin-top:6px}
 .sheet.full .paper{flex:1 1 auto;min-height:0;width:100%;resize:none;overflow-y:auto;font-size:1.05rem;line-height:2;padding:0 14px;border-radius:6px 16px 8px 18px/16px 8px 18px 6px;background-color:var(--surf);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2em - 1px),var(--line) calc(2em - 1px),var(--line) 2em);background-attachment:local;background-origin:content-box}
 .sheet.full .acts{flex:0 0 auto;margin-top:12px}
+.mbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mstate{font-size:.8rem;color:var(--sub);border:1px solid var(--line);border-radius:12px;padding:2px 10px;min-height:28px;display:inline-flex;align-items:center;white-space:nowrap}
+.sheet.full .paper[readonly]{cursor:default}
 </style>
 </head>
 <body>
@@ -565,23 +568,34 @@ function memoBack(){
   var w=$('mwarn'),a=$('mact');if(w)w.hidden=true;if(a)a.hidden=false;
   try{var ta=$('mMemo');if(ta)ta.focus({preventScroll:true});}catch(e){}
 }
+function setMemoMode(mode,focus){
+  var ta=$('mMemo');if(!ta)return;
+  ctx.mode=mode;var ed=(mode==='edit');
+  ta.readOnly=!ed;
+  var be=$('mEdit'),bv=$('mview'),ba=$('mact'),bw=$('mwarn'),st=$('mState');
+  if(be)be.hidden=ed;if(bv)bv.hidden=ed;if(ba)ba.hidden=!ed;if(bw)bw.hidden=true;
+  if(st)st.textContent=ed?'✎ 編集中':'👁 閲覧中';
+  if(ed&&focus){
+    try{ta.focus({preventScroll:true});var n=ta.value.length;ta.setSelectionRange(n,n);ta.scrollTop=ta.scrollHeight;}catch(e){}
+  }
+}
 function openMemo(id){
   var m=findMember(id);if(!m)return;
-  ctx={t:'memo',id:id,memo0:m.memo};
+  ctx={t:'memo',id:id,memo0:m.memo,mode:'view'};
   var SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
   var h='<div class="mhd"><h2>'+esc(m.name)+' <span class="sub" style="font-size:.85rem">のメモ</span></h2>'
-   +(SR?'<button type="button" class="btn mic" data-act="mic" data-mic="mMemo" aria-pressed="false">🎤 音声</button>':'')+'</div>'
-   +'<label class="lb" for="mMemo">全文の確認・追記・編集ができます</label>'
-   +'<textarea id="mMemo" class="paper" placeholder="話したこと、覚えておきたいこと">'+esc(m.memo)+'</textarea>'
-   +'<div class="acts" id="mact"><button class="btn" type="button" data-act="memoCancel">キャンセル</button><button class="btn primary" type="button" data-act="memoSave">保存</button></div>'
+   +'<div class="mbtns"><span class="mstate" id="mState" role="status"></span>'
+   +(SR?'<button type="button" class="btn mic" data-act="mic" data-mic="mMemo" aria-pressed="false">🎤 音声</button>':'')
+   +'<button type="button" class="btn primary" id="mEdit" data-act="memoEdit">✎ 編集</button></div></div>'
+   +'<textarea id="mMemo" class="paper" readonly aria-label="メモ" placeholder="（メモはまだありません。「編集」で書き始められます）">'+esc(m.memo)+'</textarea>'
+   +'<div class="acts" id="mview"><button class="btn" type="button" data-act="memoCancel">閉じる</button></div>'
+   +'<div class="acts" id="mact" hidden><button class="btn" type="button" data-act="memoCancel">キャンセル</button><button class="btn primary" type="button" data-act="memoSave">保存</button></div>'
    +'<div id="mwarn" hidden><p class="sub" role="alert" style="margin:10px 0 0">⚠ 保存していない変更があります。</p><div class="acts" style="margin-top:6px"><button class="btn" type="button" data-act="memoBack">編集に戻る</button><button class="btn danger" type="button" data-act="memoDiscard">破棄して閉じる</button></div></div>';
   openModal(h,true);
   var sh=$('sheet');if(sh)sh.classList.add('full');
   vvOn();
-  setTimeout(function(){
-    var ta=$('mMemo');if(!ta)return;
-    try{ta.focus({preventScroll:true});var n=ta.value.length;ta.setSelectionRange(n,n);ta.scrollTop=ta.scrollHeight;}catch(e){}
-  },150);
+  setMemoMode('view',false);
+  try{var ta=$('mMemo');if(ta)ta.scrollTop=0;var be=$('mEdit');if(be)be.focus({preventScroll:true});}catch(e){}
 }
 function saveMemo(){
   var c=cur(),m=findMember(ctx.id),ta=$('mMemo');if(!c||!m||!ta)return;
@@ -799,7 +813,7 @@ function applyImport(mode){
 /* ---------- ヘルプ ---------- */
 function openHelp(){
   openModal('<div class="hp"><h2>使い方・ヘルプ</h2>'
-  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧のメモは3行（スマホは2行）までの省略表示です。タップすると全文を確認・追記できます。</li><li>一覧の名前をタップすると、編集画面を先頭から開きます。メモのセルをタップすると、メモ専用シートで全文を確認・追記できます。ほかの項目のセルをタップすると、その欄へ直接ジャンプします。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
+  +'<h3 style="border:0;padding:0">基本操作</h3><ul><li>上のプルダウンで「場」（コミュニティ）を切り替えます。「＋ 新規コミュニティ」で作成できます。</li><li>「＋ 人を追加」で登録。表の行をタップすると編集・削除できます。</li><li>一覧のメモは3行（スマホは2行）までの省略表示です。タップすると全文を確認・追記できます。</li><li>一覧の名前をタップすると、編集画面を先頭から開きます。メモのセルをタップすると、メモ専用シートが開きます。最初は閲覧モードでキーボードは出ません。「編集」をタップすると追記・編集でき、音声入力はどちらのモードからでも使えます。ほかの項目のセルをタップすると、その欄へ直接ジャンプします。</li><li>並び順は「並び」から更新順・手動順・五十音順を選べます（コミュニティごとに保存）。手動順のときだけ、名前の横の↑↓で順番を入れ替えられます。</li><li>誕生日は月・日のプルダウン（年は任意）、曜日と連絡手段はタップで選べます。クラス名は過去の入力が候補に出ます。</li><li>☆をタップするとお気に入りになり、プルダウンの上位に並びます。</li><li>「コミュニティ設定」で名前変更・項目の表示/非表示・追加・並べ替え・削除ができます。隠した項目の内容は残ります。</li></ul>'
   +'<h3>データの保存場所</h3><p>入力した内容はこの端末のブラウザ内だけに保存され、外部へ送信されません。ブラウザのデータ消去や機種変更で消えることがあります。</p>'
   +'<h3>バックアップ</h3><p>「設定」から書き出し（JSON）と読み込みができます。読み込み時は「追加（マージ）」か「上書き」を選べます。パスコードは書き出されません。</p>'
   +'<h3>音声入力</h3><ul><li>対象は「目印メモ」と「メモ」だけです。🎤をタップした時だけ始まり、もう一度タップすると止まります。</li><li>録音は保存しません。ブラウザによっては認識のために音声が提供元のサーバーで処理されることがあります。</li><li>周囲に人がいる場所では、ご注意ください。非対応の環境では使えません。</li></ul>'
@@ -830,7 +844,8 @@ window.addEventListener('appinstalled',function(){try{dismissInst();}catch(x){}}
 /* ---------- イベント ---------- */
 var acts={
   close:closeModal,
-  mic:function(t){toggleMic(t);},
+  mic:function(t){if(ctx.t==='memo'&&ctx.mode!=='edit')setMemoMode('edit',false);toggleMic(t);},
+  memoEdit:function(){setMemoMode('edit',true);},
   emo:function(t){var v=t.getAttribute('data-v');ctx.emoji=ctx.emoji===v?'':v;Array.prototype.forEach.call($('sheet').querySelectorAll('.eb'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-v')===ctx.emoji));});},
   memoSave:saveMemo,memoCancel:memoCancel,memoBack:memoBack,memoDiscard:function(){closeModal();},
   chip:function(t){t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));},
